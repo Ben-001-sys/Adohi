@@ -1,0 +1,134 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: sso-test-postgres
+    restart: unless-stopped
+    command: postgres -c max_connections=200
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "127.0.0.1:5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - sso-test-data
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  redis:
+    image: redis:8-alpine
+    container_name: sso-test-redis
+    restart: unless-stopped
+
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+
+    ports:
+      - "127.0.0.1:6379:6379"
+
+    volumes:
+      - redis_data:/data
+
+    networks:
+      - sso-test-data
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "redis-cli",
+          "ping"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7.1
+    container_name: sso-test-keycloak
+    restart: unless-stopped
+
+    command:
+      - start
+      - --http-enabled=true
+      - --hostname=${KEYCLOAK_HOSTNAME}
+      - --proxy-headers=xforwarded
+      - --health-enabled=true
+
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${KEYCLOAK_DB_NAME}
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=sso-test-data"
+
+      - "traefik.http.routers.keycloak.rule=Host(`keycloak.emma.benuel.dedyn.io`)"
+      - "traefik.http.routers.keycloak.entrypoints=websecure"
+      - "traefik.http.routers.keycloak.tls=true"
+      - "traefik.http.routers.keycloak.tls.certresolver=letsencrypt"
+
+      - "traefik.http.services.keycloak.loadbalancer.server.port=8080"
+    
+
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9000:9000"
+
+    networks:
+      - sso-test-data
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    mem_limit: 768m
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: sso-test-nats
+    restart: unless-stopped
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "127.0.0.1:4222:4222"
+      - "127.0.0.1:8222:8222"
+    networks:
+      - sso-test-data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+        
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  sso-test-data:
+    external: true

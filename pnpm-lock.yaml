@@ -1,0 +1,43 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      react-jwt:
+        specifier: ^2.1.1
+        version: 2.1.1(react@19.2.8)
+
+packages:
+
+  fsevents@2.3.3:
+    resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
+    engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
+    os: [darwin]
+
+  react-jwt@2.1.1:
+    resolution: {integrity: sha512-InkYaU93za/ISyhp/Fpr+IWcu6bz67kOnNYJPi3YnS0y+sS1yP0B7woQP+ODrB5vP4yTOBW1kU6COb9TbVecag==}
+    engines: {node: '>=16'}
+    peerDependencies:
+      react: ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  react@19.2.8:
+    resolution: {integrity: sha512-PWaYA1L/q9u2u7xYQi+Y3L3Yfnie7XyLeaJICV1MGD6LprsBxcAqGjYyr0eY3p+QdsA+x/Irkt4Qif8D63+Sbw==}
+    engines: {node: '>=0.10.0'}
+
+snapshots:
+
+  fsevents@2.3.3:
+    optional: true
+
+  react-jwt@2.1.1(react@19.2.8):
+    dependencies:
+      react: 19.2.8
+    optionalDependencies:
+      fsevents: 2.3.3
+
+  react@19.2.8: {}

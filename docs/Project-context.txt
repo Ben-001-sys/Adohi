@@ -1,0 +1,3360 @@
+# ADOHI
+
+# 0. FIRST: READ THE SOURCE FILES BEFORE BUILDING
+
+Before making design or implementation decisions:
+
+1. Read all uploaded Adohi files completely.
+2. Extract the product concepts, architectural decisions, UX principles, terminology, workflows, states, roles, policies, constraints, business rules, and technical decisions.
+3. Reconcile older and newer decisions.
+4. Treat later explicit project decisions as authoritative when they supersede earlier exploration.
+5. Do not silently replace distinctive Adohi concepts with generic SaaS conventions.
+6. Do not invent backend behavior that contradicts the source files.
+7. Do not stop after summarizing what you learned.
+8. After understanding the sources, proceed directly into design and frontend implementation.
+
+When sources contain exploratory alternatives rather than final decisions, choose the solution most consistent with the latest established Adohi principles and keep the implementation replaceable.
+
+### Decision precedence
+
+When sources conflict, use this priority:
+
+**A. Explicit instructions in this prompt
+B. Latest explicit Adohi project decision
+C. Newer source material
+D. Repeated architectural/product principles
+E. Older exploratory ideas**
+
+Important known current decisions include:
+
+* **Adohi** is the working platform name.
+* The frontend should be based primarily on **Next.js + React + TypeScript**.
+* **Vendure** is the current commerce authority where older material may refer to Medusa.
+* Vendure Core should not be modified; proprietary behavior should integrate through plugins, services, APIs, workflows and adapters.
+* **Payload** is the content/editorial/CMS-oriented platform where appropriate.
+* **Keycloak** is the preferred global identity/SSO system, but identity integration must remain replaceable.
+* Adohi must also be architecturally capable of operating without Keycloak or other external SSO infrastructure; when Keycloak is connected and enabled, it is authoritative for authentication/SSO.
+* The application should support account switching and Space/context switching without unnecessary logout, including future cross-brand/domain experiences.
+* App-data/realtime infrastructure must remain provider-abstracted.
+* Infrastructure/provider names must not leak into normal-user UX.
+
+Do not resurrect superseded architecture merely because an older source file contains it.
+
+---
+
+# 1. UNDERSTAND WHAT ADOHI ACTUALLY IS
+
+Do not reduce Adohi to any one of these:
+
+* ecommerce
+* marketplace
+* social network
+* CMS
+* creator platform
+* advertising platform
+* productivity app
+* organizer
+* community platform
+* workplace suite
+* B2B platform
+* AI app
+* “super app”
+
+Adohi can support all of these experiences, but none alone defines it.
+
+The durable product model is approximately:
+
+**People have identities and relationships.
+People use tools.
+People participate in Spaces.
+Spaces enable capabilities.
+Capabilities create and operate on Objects.
+Objects have states, permissions, policies and relationships.
+Objects can be saved, organized, shared, collaborated on, published, discovered, transacted, promoted, automated and analyzed.**
+
+Adohi should feel simple even though this underlying system is powerful.
+
+The product philosophy is:
+
+**Useful alone.
+Better together.
+Powerful when professional.
+Easy to share.
+Capable of earning discovery.
+Commerce-ready.
+Multi-context.
+Multi-tenant.
+Multi-brand.
+Offline where appropriate.
+Low-data aware.
+AI-ready.
+Integration-first.
+Configuration-driven.
+Provider-replaceable.**
+
+---
+
+# 2. CONSUMER ENTRY POINT: UNIVERSAL PERSONAL UTILITY FIRST
+
+Do not force a new user to understand “Spaces,” enterprise terminology, tenancy, feature packs or platform architecture before Adohi becomes useful.
+
+A normal individual should immediately understand Adohi through everyday utility.
+
+Organize the consumer experience approximately around:
+
+### Capture
+
+Save something quickly.
+
+### Organize
+
+Lists, collections, notes, files, personal inventory, saved items.
+
+### Plan
+
+Tasks, reminders, events, purchases, trips, projects and other plans.
+
+### Decide
+
+Compare, shortlist, rank, annotate, ask others and make decisions.
+
+### Remember
+
+History, purchases, receipts, warranties, files, saved knowledge and offline material.
+
+### Share & Collaborate
+
+Invite another person or group when useful.
+
+### Discover & Participate
+
+Creators, communities, Spaces, content, products, events and other public objects.
+
+### Transact & Earn
+
+Buying, selling, memberships, affiliate activity, creator monetization and promotion.
+
+### Operate
+
+Business, organization, marketplace, advertising, procurement and professional workflows.
+
+### Extend
+
+AI, automation, integrations, developer capabilities and enterprise administration.
+
+Do not visually present these as ten giant permanent navigation tabs.
+
+They are a product capability hierarchy.
+
+Progressively reveal them according to context and use.
+
+---
+
+# 3. SPACES REMAIN THE STRUCTURAL CONTEXT
+
+Spaces are still a central Adohi architecture primitive.
+
+A user may have or participate in:
+
+* Personal Space
+* Family Space
+* Friends/Group Space
+* Creator Space
+* Influencer Space
+* Community Space
+* Church/Ministry Space
+* Nonprofit Space
+* Club/Association Space
+* Business Space
+* Merchant/Store Space
+* Vendor Space
+* Organization Space
+* B2B organization
+* School
+* Entertainment/fandom Space
+* Developer Space
+* future Space types
+
+But a normal user's first experience should not depend on understanding tenancy.
+
+A Space should feel like context around the tools they already know.
+
+Example:
+
+A private personal list can become a collaborative family list.
+
+A collection can become a creator recommendation collection.
+
+An event can begin privately and later become a public community event.
+
+A personal project can eventually become a professional Space.
+
+The frontend should support evolution rather than forcing users to recreate everything.
+
+---
+
+# 4. BUILD A TRUE CONTEXT ENGINE
+
+The UI should conceptually derive from:
+
+**Brand
+× Account
+× Space
+× Relationship
+× Role
+× Entitlements
+× Feature Packs
+× Object
+× Object State
+× Current Task
+× Device
+× Connectivity
+× Locale
+× Policy
+× Trust/Risk Context**
+
+Do not hard-code one navigation tree and hide random links.
+
+The interface should compose itself intelligently.
+
+For example:
+
+A Personal context should emphasize:
+
+* Saved
+* Lists
+* Collections
+* Plans
+* Events
+* Notes
+* Compare
+* Files
+* Purchases
+* Offline
+
+A Creator context might emphasize:
+
+* Home
+* Create
+* Content
+* Collections
+* Audience
+* Community
+* Store
+* Earnings
+* Affiliate
+* Promote
+* Analytics
+
+A Business context may expose:
+
+* Overview
+* Catalog
+* Orders
+* Customers
+* Content
+* Team
+* Promotions
+* Ads
+* Analytics
+* Integrations
+* Settings
+
+A procurement-oriented organization might instead expose:
+
+* Requests
+* Suppliers
+* Catalogs
+* Quotes
+* Orders
+* Approvals
+* Budgets
+* Team
+* Analytics
+
+Do not show users functionality irrelevant to their current context.
+
+---
+
+# 5. RELATIONSHIPS ARE RICHER THAN MEMBERSHIP
+
+Do not model the frontend as simply:
+
+member / not member.
+
+A person may relate to a Space or object as:
+
+* visitor
+* guest
+* follower
+* member
+* collaborator
+* contributor
+* customer
+* subscriber
+* affiliate
+* advertiser
+* supplier
+* vendor
+* employee
+* moderator
+* editor
+* manager
+* administrator
+* owner
+* sponsor
+* partner
+* agency
+* developer
+* delivery actor
+* other configurable roles
+
+A person can have multiple relationships simultaneously.
+
+The same creator can be:
+
+someone I follow
+
+* someone whose product I bought
+* someone whose affiliate collection I saved.
+
+Design the UI around the relevant relationship, not merely the identity.
+
+---
+
+# 6. THE UNIVERSAL OBJECT MODEL
+
+Do not build separate miniature applications for every capability.
+
+Create a reusable frontend object grammar.
+
+Important object families include:
+
+### Personal objects
+
+* Saved Item
+* List
+* Checklist
+* Collection
+* Wishlist
+* Note
+* Plan
+* Task
+* Reminder
+* Comparison
+* File
+* Inventory Item
+* Purchase Record
+
+### Social/content objects
+
+* Post
+* Article
+* Guide
+* Video
+* Audio
+* Podcast
+* Thread
+* Comment
+* Message
+* Channel
+* Announcement
+
+### Temporal objects
+
+* Event
+* Appointment
+* Schedule
+* Session
+* Shift
+* Campaign
+
+### Supply/commercial objects
+
+* Product
+* Product Variant
+* Service
+* Offer
+* Deal
+* Course
+* Ticket
+* Membership
+* Listing
+* Vendor Offering
+
+### Demand objects
+
+* Request
+* Request for Quote
+* Need
+* Job/request
+* Procurement request
+* Sponsorship request
+* wanted/looking-for object
+
+### Relationship-heavy objects
+
+* Space
+* Community
+* Group
+* Organization
+* Creator
+* Business
+* Vendor
+
+### Operational objects
+
+* Order
+* Fulfillment
+* Return
+* Refund
+* Dispute
+* Campaign
+* Integration
+* Automation
+* Bulk Job
+* Approval
+* Payout
+* Invoice
+
+Do not force every object into one identical card.
+
+Instead create shared object primitives plus type-specific metadata.
+
+---
+
+# 7. OBJECT COMPOSITION IS IMPORTANT
+
+Objects should be able to relate to other objects naturally.
+
+Examples:
+
+An Event can contain:
+
+* location
+* products
+* speakers
+* tickets
+* posts
+* files
+* sponsors
+* chat
+* attendees
+
+A Collection can contain:
+
+* products
+* articles
+* places
+* events
+* files
+* notes
+* other collections where permitted
+
+A Creator recommendation can connect:
+
+content
+→ product
+→ affiliate attribution
+→ sale.
+
+A Plan can connect:
+
+tasks
+→ dates
+→ people
+→ products
+→ locations
+→ files
+→ budget.
+
+Design reusable relational UI rather than isolated database-record pages.
+
+---
+
+# 8. UNIVERSAL ACTION REGISTRY
+
+Adohi should develop a predictable interaction grammar.
+
+Depending on permissions and object type, objects can expose actions such as:
+
+* View
+* Open
+* Save
+* Add to…
+* Follow
+* Like/react
+* Comment
+* Share
+* Invite
+* Collaborate
+* Duplicate
+* Fork
+* Move
+* Copy
+* Transfer
+* Export
+* Download
+* Publish
+* Archive
+* Promote
+* Buy
+* Add to cart
+* Request
+* Offer
+* Join
+* RSVP
+* Subscribe
+* Message
+* Review
+* Manage
+* Analyze
+* Automate
+* Ask AI
+* More
+
+Action availability must depend on:
+
+permissions
+relationship
+object state
+Space
+feature entitlements
+policy
+connectivity
+trust/risk
+device/context.
+
+Do not scatter arbitrary buttons differently across every screen.
+
+---
+
+# 9. GLOBAL COMMAND / SEARCH / ACTION LAYER
+
+Adohi is broad enough that a command layer can reduce perceived complexity.
+
+On desktop, support a powerful command/search palette.
+
+On mobile, integrate the same concept through search, Create and contextual action sheets.
+
+A user might type:
+
+“Create event”
+
+“Switch to Acme Studio”
+
+“Find my laptop comparison”
+
+“Show unpaid orders”
+
+“Invite Kofi”
+
+“Add a product”
+
+“Promote this event”
+
+“Compare these products”
+
+“Connect Google Drive”
+
+“Show things waiting to sync”
+
+“Ask AI to summarize this”
+
+Search must be capable of discovering both:
+
+**Objects** and **Actions**.
+
+Eventually AI can use the same action registry rather than having a parallel feature universe.
+
+---
+
+# 10. DESIGN PERSONAL / SOCIAL / PROFESSIONAL DENSITY MODES
+
+Use one coherent Adohi design system, but allow information density and behavior to adapt.
+
+### Personal mode
+
+Warm, simple, touch-first, utility-oriented.
+
+Avoid corporate dashboard aesthetics.
+
+### Social/community mode
+
+People, participation, conversation, activity and shared context become more visible.
+
+### Creator/operator mode
+
+Creation, audience, monetization, analytics, publishing and promotion become easier to reach.
+
+### Business/admin mode
+
+Higher density is acceptable.
+
+Use:
+
+* side navigation
+* tables
+* filters
+* bulk actions
+* saved views
+* analytics
+* approvals
+* operational status
+* keyboard shortcuts
+* command palette
+
+Do not simply stretch the consumer mobile UI across a 1440px desktop.
+
+Do not make professional users feel like they are running a company through a giant social feed.
+
+---
+
+# 11. VISUAL PERSONALITY
+
+Adohi should feel:
+
+**vibrant
+social
+human
+personal
+modern
+clear
+trustworthy
+capable
+professional
+global
+approachable**
+
+Avoid:
+
+* generic B2B SaaS blue-dashboard appearance
+* generic ecommerce-template appearance
+* social-network clone aesthetics
+* crypto aesthetics
+* excessive glassmorphism
+* excessive neon
+* giant gradients everywhere
+* childish gamification
+* over-rounded everything
+* excessive cards
+* huge empty desktop whitespace
+* tiny low-contrast typography
+* gratuitous animations
+* sterile enterprise-only appearance
+
+The same interface should feel appropriate for someone managing groceries and someone managing a business.
+
+---
+
+# 12. BRAND / DESIGN TOKENS
+
+Use a semantic design-token system.
+
+Do not scatter literal styles throughout components.
+
+Create CSS/design variables for concepts such as:
+
+* brand-primary
+* brand-accent
+* surface-primary
+* surface-secondary
+* surface-elevated
+* text-primary
+* text-secondary
+* border
+* focus
+* success
+* warning
+* danger
+* info
+* private
+* unlisted
+* public
+* sponsored
+* offline
+* syncing
+* verified
+* pending
+* muted
+
+Support:
+
+* light mode
+* dark mode
+* tenant/brand themes
+* Space accent variation
+* reduced motion
+* accessibility contrast
+* future white labeling
+
+Brand customization must not be able to destroy usability or accessibility.
+
+Use a clean text-based Adohi wordmark if no finalized brand asset exists in the uploaded sources.
+
+Do not invent an elaborate permanent logo unless explicitly requested by the source files.
+
+---
+
+# 13. FRONTEND TECHNOLOGY BASELINE
+
+Unless the repository or newer source files establish a better existing choice, use approximately:
+
+* Next.js
+* App Router
+* React
+* TypeScript strict mode
+* Tailwind CSS
+* accessible Radix/shadcn-style primitives
+* React Hook Form
+* Zod
+* TanStack Query
+* TanStack DB where it provides real value
+* IndexedDB/local persistence abstraction
+* Service Worker
+* Web App Manifest
+* PWA APIs
+* typed API clients
+* feature/provider adapters
+
+Prefer Server Components where they provide real value.
+
+Use Client Components intentionally for interactive/local/realtime experiences.
+
+Do not mark entire large trees `use client` unnecessarily.
+
+Do not add dependencies simply because they are fashionable.
+
+If the uploaded repository already contains established frontend libraries, prefer extending the existing architecture rather than replacing it gratuitously.
+
+---
+
+# 14. IMPLEMENTATION QUALITY
+
+Use production-quality frontend architecture.
+
+Requirements include:
+
+* strict TypeScript
+* no casual `any`
+* semantic HTML
+* accessible components
+* correct loading states
+* correct empty states
+* correct error states
+* skeletons where appropriate
+* responsive layouts
+* reusable primitives
+* testable logic
+* clear module boundaries
+* typed domain models
+* deterministic state handling
+* provider abstraction
+* no secret API keys client-side
+* no backend authority duplicated in UI state
+* no fake security enforced only in components
+
+Separate:
+
+domain state
+UI state
+server state
+local/offline state.
+
+Avoid giant components.
+
+Prefer small composable feature modules.
+
+---
+
+# 15. FRONTEND MUST NOT BE HARD-WIRED TO PROVIDERS
+
+Normal Adohi components should not directly know whether a capability is powered by:
+
+* Keycloak
+* Vendure
+* Payload
+* Supabase
+* PostgreSQL
+* Revive
+* Prebid
+* PowerSync
+* Electric
+* any particular payment gateway
+* any particular storage system
+
+Use domain interfaces/adapters.
+
+Examples conceptually:
+
+`IdentityService`
+
+`CommerceService`
+
+`ContentService`
+
+`RealtimeService`
+
+`SyncService`
+
+`StorageService`
+
+`SearchService`
+
+`AdsService`
+
+`PaymentsService`
+
+`NotificationService`
+
+`AIService`
+
+The exact implementation can vary according to the existing codebase.
+
+Provider names belong in administrator/integration contexts only when the user genuinely needs to configure them.
+
+---
+
+# 16. IDENTITY / SSO UX
+
+Support the distinction between:
+
+**Account identity** and **Space context**.
+
+They are not the same switcher.
+
+An account switcher may switch between authenticated human identities.
+
+A Space switcher changes operating context within an identity.
+
+Where Keycloak is enabled:
+
+* Keycloak owns authentication
+* preserve SSO
+* support multiple brands/apps/domains without unnecessary reauthentication
+* application-level sessions can remain appropriately scoped
+
+Do not assume all brand profiles, activity and private data become one combined public profile merely because authentication is global.
+
+Design privacy boundaries clearly.
+
+When external SSO is unavailable or disabled, the frontend architecture must be able to use another configured identity implementation without rewriting every screen.
+
+---
+
+# 17. AUTHENTICATION AND INVITATION CONTINUITY
+
+Do not dump every unauthenticated user onto the same generic signup flow.
+
+Guest journeys matter enormously.
+
+Someone might arrive through:
+
+* shared collection
+* wishlist
+* event invitation
+* product
+* creator recommendation
+* affiliate link
+* Space invitation
+* organization team invitation
+* public article
+* promoted object
+
+The experience should preserve why they arrived.
+
+Example:
+
+shared object
+→ guest understands object
+→ interacts where allowed
+→ account becomes useful
+→ registration/sign-in
+→ returns to exact object/state.
+
+An organization invitation should retain:
+
+* inviter
+* organization
+* role
+* expiration
+* permissions
+* privacy explanation
+* intended destination
+
+After authentication, continue the journey rather than resetting the user to Home.
+
+---
+
+# 18. SPACE SWITCHER
+
+Space switching is a core interaction.
+
+The switcher should support:
+
+* Personal Space
+* owned Spaces
+* joined Spaces
+* recent Spaces
+* searchable Spaces
+* role where helpful
+* Space type where useful
+* create Space
+* manage Spaces
+
+Switching should update:
+
+* navigation
+* available actions
+* theme/accent if configured
+* dashboards
+* Create options
+* permissions
+* feature pack exposure
+* search context
+* analytics context
+
+Do not require a page reload where avoidable.
+
+---
+
+# 19. SPACE CREATION
+
+Design an adaptive Space-creation experience.
+
+Start with understandable intent rather than technical tenancy:
+
+“What are you creating?”
+
+Possible examples:
+
+* Something for me
+* Family/group
+* Creator presence
+* Community
+* Church/ministry
+* Business
+* Store
+* Organization
+* Vendor presence
+* Developer project
+* Other
+
+Use templates/starting feature packs.
+
+Allow later evolution.
+
+Do not make users configure 70 platform modules during creation.
+
+---
+
+# 20. MOBILE-FIRST RESPONSIVE DESIGN
+
+Primary reference viewport:
+
+approximately 390 × 844.
+
+Also produce excellent behavior at:
+
+* small phones
+* larger phones
+* tablets around 768px
+* laptops
+* desktop around 1280–1440px
+* wider professional screens
+
+### Mobile
+
+Use:
+
+* compact app bar
+* context/Space access
+* universal search
+* notifications/activity
+* maximum ~5 primary bottom-navigation destinations
+* contextual Create
+* sheets/drawers
+* large touch targets
+* full-width layouts where appropriate
+* compact native cards
+* sticky actions when needed
+
+A good consumer baseline could resemble:
+
+Home
+Discover
+Create
+Activity
+You
+
+But navigation must adapt to context rather than be hard-coded globally.
+
+### Tablet
+
+Use:
+
+* navigation rail where useful
+* master/detail layouts
+* multi-column views
+* persistent context
+* side sheets
+
+### Desktop
+
+Use contextually appropriate:
+
+left navigation
+
+* main workspace
+* optional contextual right rail.
+
+The right rail should not exist merely to fill space.
+
+Professional screens can use:
+
+* dense tables
+* bulk toolbars
+* split panes
+* inspectors
+* filter panels
+* command palette
+* keyboard shortcuts
+
+---
+
+# 21. RESPONSIVE INFORMATION DENSITY, NOT JUST BREAKPOINTS
+
+Do not simply resize the same layout.
+
+Recompose.
+
+Example:
+
+A Product on mobile may have:
+
+media
+name
+price
+seller
+primary CTA
+essential fulfillment information.
+
+Desktop can introduce:
+
+larger gallery
+purchase module
+details
+related content
+seller information
+comparison context.
+
+Business analytics should not become vertically stacked desktop cards merely because mobile used cards.
+
+---
+
+# 22. HOME
+
+Personal Home must be useful even if:
+
+* user has zero followers
+* zero friends
+* zero communities
+* zero sellers
+* zero incoming social activity
+
+Single-player value comes first.
+
+Possible sections:
+
+* Continue
+* Saved
+* Wishlist
+* Lists
+* Upcoming
+* Recent collections
+* Purchase activity
+* Offline items
+* Notes
+* Recently viewed
+* reminders
+* useful recommendations
+
+Network activity can join naturally as the user's network grows.
+
+Do not make Home an empty social feed for new accounts.
+
+Do not make it a grid of meaningless KPIs.
+
+---
+
+# 23. UNIVERSAL CREATE
+
+Create is an important primitive.
+
+The Create experience should change according to context.
+
+Personal example:
+
+* Collection
+* List
+* Note
+* Plan
+* Event
+* Comparison
+* Reminder
+
+Creator example:
+
+* Post
+* Article
+* Collection
+* Recommendation
+* Event
+* Product
+* Offer
+* Community update
+
+Business example:
+
+* Product
+* Content
+* Offer
+* Event
+* Campaign
+* Request
+* Team invitation
+
+Use a mobile bottom sheet and a larger command/modal experience on desktop.
+
+Prioritize recent and likely actions.
+
+Do not expose every creatable object simultaneously.
+
+---
+
+# 24. PERSONAL OBJECT LIFECYCLE
+
+Adohi should accumulate usefulness around objects.
+
+A saved laptop, for example, might flow through:
+
+Saved
+→ Wishlist
+→ Compare
+→ Notes
+→ Price reminder
+→ Purchase plan
+→ Buy
+→ Order tracking
+→ Received
+→ Owned inventory
+→ Receipt
+→ Warranty
+→ Return/repair
+→ Sell/dispose.
+
+Do not build these as ten disconnected records that forget each other.
+
+The frontend should preserve object continuity.
+
+---
+
+# 25. SHAREABLE OBJECTS + OPAQUE LINKS
+
+Adohi uses a Universal Link approach.
+
+Do not expose obvious attribution patterns such as:
+
+`?ref=john`
+
+`?aff=creator`
+
+Human-facing links should be compact, shareable and opaque.
+
+Example structure:
+
+`go.adohi.com/K7mQ4x`
+
+Private/unlisted access links may use longer, higher-entropy opaque tokens.
+
+The frontend should support:
+
+* Copy link
+* Native share
+* QR
+* Invite people
+* Link settings
+* Pause
+* Revoke
+* Regenerate
+* Expiry where applicable
+* Viewer permissions
+* analytics where allowed
+
+Referral/affiliate/campaign attribution must be handled invisibly behind the resolver rather than being manually editable in URLs.
+
+---
+
+# 26. VISIBILITY STATES
+
+Do not use one `isPublic` boolean conceptually in the UX.
+
+Support states such as:
+
+### Private
+
+Owner or explicitly authorized users.
+
+### Shared / Unlisted
+
+Accessible through secure link/invitation but absent from discovery/search.
+
+### Public Eligible
+
+Policy criteria have been satisfied but the owner has not published.
+
+### Public
+
+Intentionally published.
+
+### Discoverable
+
+Eligible for internal search/recommendations according to policy.
+
+### Featured
+
+Editorial/platform surfaced.
+
+### Sponsored
+
+Paid placement, explicitly labelled.
+
+### Archived
+
+Inactive but retained.
+
+Different object families may support subsets of these states.
+
+Sensitive object categories may never allow public discovery.
+
+---
+
+# 27. EARNED DISCOVERY
+
+Earned Discovery is a distinctive Adohi mechanism.
+
+An unlisted object may earn the ability to become publicly discoverable after sufficient qualified genuine engagement.
+
+Use configurable policy rather than hard-coded UI logic.
+
+A common initial example may be:
+
+17 / 20 qualified people
+
+with copy similar to:
+
+“3 more genuine viewers until public discovery becomes available.”
+
+When the policy threshold is reached:
+
+**Public discovery unlocked**
+
+Then let the owner choose:
+
+**Publish publicly**
+
+or
+
+**Keep unlisted**
+
+Never automatically publish private content simply because engagement crossed a threshold.
+
+Do not count obvious preview bots or fraudulent refreshes as genuine engagement.
+
+Paid promotion must never bypass privacy/publication requirements.
+
+---
+
+# 28. DISCOVERY
+
+Discovery should eventually support many object classes:
+
+* Spaces
+* creators
+* products
+* services
+* collections
+* events
+* communities
+* articles
+* courses
+* businesses
+* requests
+* offers
+* places
+* directories
+* public lists
+
+Useful discovery modes include:
+
+* For You
+* Trending
+* Nearby
+* Following
+* New
+* Popular
+* Editors' Picks
+* Creator Picks
+* Products
+* Events
+* Spaces
+* contextual categories
+
+Use ranking explanations where useful:
+
+“Popular near you”
+
+“Because you follow…”
+
+“From a collection you saved”
+
+Keep privacy boundaries strict.
+
+---
+
+# 29. SEARCH
+
+Create a strong global search experience.
+
+Support:
+
+* suggestions
+* recent searches
+* search history controls
+* typo tolerance conceptually
+* filters
+* semantic intent
+* structured filters
+* geo/local mode
+* mixed result types
+* object-type results
+* actions
+
+Example:
+
+“Affordable laptops for design students”
+
+may return:
+
+* products
+* recommendation collections
+* creator guides
+* discussions
+* stores
+
+Organic and paid results must remain clearly distinguishable.
+
+---
+
+# 30. SOCIAL / COMMUNITY EXPERIENCE
+
+Support reusable patterns for:
+
+* Follow
+* membership
+* posts
+* threads
+* comments
+* replies
+* reactions
+* mentions
+* shares
+* channels
+* direct messages
+* group chat
+* announcements
+* presence
+* typing status
+* live reactions
+* member directory
+* moderation
+* block/mute
+
+Do not create an entirely different visual language for community features.
+
+Use the Adohi object/action system.
+
+---
+
+# 31. REALTIME COLLABORATION
+
+For applicable collaborative content:
+
+* shared lists
+* plans
+* notes
+* structured documents
+* collaborative collections
+* polls
+* event planning
+
+represent:
+
+* other participants
+* live updates
+* reconnecting
+* offline edits
+* conflicts where they cannot be merged automatically
+* change history
+* presence
+* permission changes
+
+Do not imply that every Adohi object needs CRDT-style collaboration.
+
+Use it only where appropriate.
+
+---
+
+# 32. CREATOR EXPERIENCE
+
+Build a Creator Space that feels social and human first, commercial second.
+
+Public visitor experience can include:
+
+* identity
+* avatar
+* bio
+* verification/provenance
+* Follow
+* Message if allowed
+* Posts
+* Collections
+* Recommendations
+* Events
+* Store
+* Community
+* memberships
+* affiliate disclosure
+* sponsorship disclosure
+
+Owner/operator view can expose:
+
+* Create
+* Edit Space
+* Audience
+* Earnings
+* Affiliate
+* Promote
+* Analytics
+* Community
+* Store management
+
+Keep owner controls out of visitor views.
+
+---
+
+# 33. BUSINESS / ORGANIZATION EXPERIENCE
+
+Professional contexts may include:
+
+* Overview
+* Content
+* Catalog
+* Orders
+* Customers
+* Members
+* Requests
+* Approvals
+* Events
+* Team
+* Ads/Promote
+* Analytics
+* Billing
+* Integrations
+* Automation
+* Settings
+
+Overview should emphasize:
+
+**what needs attention**
+
+rather than merely showing charts.
+
+Examples:
+
+* orders needing action
+* return request
+* low inventory
+* campaign awaiting approval
+* failed integration
+* upcoming event
+* content scheduled today
+* member request
+* revenue snapshot
+
+---
+
+# 34. BULK ACTION UX
+
+Professional lists/tables should support:
+
+* selection
+* select page
+* select all matching results
+* action toolbar
+* preview
+* dry-run concept where relevant
+* permission validation
+* confirmation
+* progress
+* success count
+* partial failures
+* retry
+* downloadable results
+* undo where safe
+
+Do not instantly execute destructive bulk actions with one click.
+
+---
+
+# 35. COMMERCE — CURRENT AUTHORITY IS VENDURE
+
+Where commerce integration is implemented, assume Vendure is the current commerce authority unless newer uploaded material explicitly supersedes it.
+
+Do not modify Vendure Core.
+
+Integrate through appropriate:
+
+* APIs
+* plugins
+* custom services
+* orchestration
+* provider interfaces
+
+Normal frontend components should consume Adohi commerce contracts rather than depending deeply on Vendure-specific UI assumptions.
+
+Commerce should feel native to Adohi rather than launching the user into a separate storefront aesthetic.
+
+---
+
+# 36. PRODUCT DETAIL
+
+Support:
+
+* strong media
+* title
+* seller/Space
+* price
+* variants/options
+* availability
+* shipping/fulfillment summary
+* return/refund policy summary
+* Save
+* Compare
+* Add to collection
+* Share
+* Add to cart
+* Buy
+* creator/recommendation attribution
+* related products/content
+* trust/provenance signals
+
+Mobile must prioritize the decision-critical information.
+
+---
+
+# 37. CART / CHECKOUT
+
+Build a globally adaptable checkout.
+
+Do not hard-code:
+
+* one currency
+* one country
+* one payment provider
+* one shipping provider
+* one tax assumption
+
+Payment-provider UI should be capability-driven.
+
+Use configured provider availability based on:
+
+* country
+* brand
+* Space/store
+* currency
+* transaction type
+* policy
+
+Commerce authority remains online for actions that require authoritative confirmation.
+
+Never tell a user an offline transaction succeeded when the server has not confirmed it.
+
+---
+
+# 38. DELIVERY CONFIRMATION
+
+Represent the physical-order delivery workflow clearly.
+
+A possible configured flow includes:
+
+Order paid
+→ fulfillment created
+→ ready
+→ out for delivery
+→ awaiting delivery confirmation
+→ buyer receives and inspects item
+→ buyer provides one-time confirmation code
+→ authorized seller/platform-delivery actor submits code
+→ server validates
+→ delivered
+→ payout-release eligibility.
+
+The buyer UI should clearly communicate:
+
+**Only give this code after you have actually received and inspected the order.**
+
+Treat the code as an important delivery signal, not infallible proof.
+
+Provide a dispute/fallback path.
+
+Do not expose secret codes unnecessarily in logs, previews or analytics UI.
+
+---
+
+# 39. RETURNS, REFUNDS AND DISPUTES
+
+Make return/refund UX first-class.
+
+Clearly expose applicable return/refund terms before purchase and again on the order.
+
+Policies may be configurable by merchant/Space where the platform permits, but must remain constrained by platform and applicable legal rules.
+
+Snapshot applicable purchase terms so historical orders do not silently change when a merchant edits future policy.
+
+Support user-facing states such as:
+
+* Eligible
+* Request submitted
+* More information required
+* Approved
+* Rejected
+* Return shipment expected
+* Item received
+* Inspection
+* Refund processing
+* Partially refunded
+* Refunded
+* Disputed
+* Escalated
+* Closed
+
+Allow evidence upload and clear timelines where appropriate.
+
+Avoid hostile dark patterns around refunds.
+
+---
+
+# 40. MULTI-PROVIDER PAYMENTS
+
+Do not make Paystack or any other provider appear to be Adohi itself.
+
+Adohi can support multiple payment service providers across countries.
+
+The frontend should render payment methods based on provider capabilities and configuration.
+
+Components should not need rewrites when another provider is added.
+
+---
+
+# 41. REFERRAL + AFFILIATE EXPERIENCE
+
+Support:
+
+* opaque links
+* private internal labels
+* destination
+* QR
+* clicks
+* conversions
+* eligible earnings
+* pending earnings
+* approved earnings
+* refunds/reversals
+* payout status
+* attribution terms
+
+A creator may create several visually identical opaque public links while privately labelling them:
+
+Instagram
+WhatsApp
+YouTube
+Newsletter.
+
+Never make the affiliate identifier editable in the public URL.
+
+Where seller-ecommerce attribution terms are shown, use the configured attribution policy; current project material may use a **30-day** seller-ecommerce attribution window.
+
+Treat it as policy/configuration, not a constant scattered through components.
+
+---
+
+# 42. ADOHI PROMOTE
+
+Any policy-eligible public Adohi object may expose a **Promote** action.
+
+Examples:
+
+Product
+Event
+Creator
+Space
+Collection
+Store
+Service
+Course
+Post
+Community
+Offer.
+
+Do not require an ordinary user to understand professional ad-tech terminology.
+
+Simple flow:
+
+### Select object
+
+Usually already selected.
+
+### Goal
+
+Examples:
+
+* Get more views
+* Get more followers
+* Get more attendees
+* Get more sales
+* Get more visits
+* Get more members
+
+### Audience
+
+Examples:
+
+* Recommended
+* Nearby
+* My country
+* Custom
+
+### Budget and duration
+
+### Preview
+
+### Review/launch
+
+Never promise guaranteed results.
+
+---
+
+# 43. ADOHI ADS PROFESSIONAL MODE
+
+The same backend can expose an advanced Ads Manager for:
+
+* businesses
+* agencies
+* professional advertisers
+* large creators
+* organizations
+* enterprises
+
+Support:
+
+* advertiser accounts
+* clients
+* campaigns
+* ad groups if appropriate
+* promoted objects
+* creatives
+* objectives
+* audience
+* placements
+* schedules
+* pricing/bid strategy
+* budget
+* spend
+* impressions
+* clicks
+* outcomes/conversions
+* reporting
+* review status
+* bulk actions
+
+Do not copy Revive's UI.
+
+Adohi owns the advertising product.
+
+Traditional ad servers and programmatic systems are implementation providers underneath it.
+
+---
+
+# 44. SPONSORED VS ORGANIC
+
+Maintain a clear distinction among concepts such as:
+
+**Organic
+Recommended
+Featured
+Sponsored
+External Ad**
+
+Do not secretly turn sponsored payment into organic authority.
+
+Sponsored objects should use native Adohi cards but remain clearly labelled.
+
+Paid users may be allowed to turn off certain **external advertising inventory**, while Adohi-native sponsored discovery may continue appearing according to plan/policy.
+
+Explain that clearly in settings.
+
+---
+
+# 45. LOW-BANDWIDTH ADVERTISING
+
+Ads must respect Adohi's performance philosophy.
+
+Support conceptually:
+
+high-bandwidth creative
+→ video/richer media
+
+medium
+→ lighter animation/native
+
+low bandwidth
+→ optimized static creative
+
+Data Saver
+→ lightweight native/text/image creative.
+
+Advertising must not make Adohi unusable on weak connectivity.
+
+Reserve dimensions to prevent layout shift.
+
+---
+
+# 46. LOW-DATA + OFFLINE-FIRST EXPERIENCE
+
+Weak connectivity is not an edge case.
+
+Design explicit states for:
+
+* Online
+* Slow
+* Offline
+* Syncing
+* Changes waiting
+* Failed sync
+* Conflict
+* Server confirmation required
+
+Safe local-first operations can include, depending on configuration:
+
+* saves
+* wishlist
+* list edits
+* notes
+* collections
+* draft events
+* selected preferences
+* drafts
+
+When offline:
+
+apply safe optimistic change locally.
+
+Show unobtrusive state such as:
+
+“Saved on this device · will sync when online.”
+
+After reconciliation:
+
+“Synced.”
+
+Never fake successful server-authoritative operations such as final payment authorization.
+
+---
+
+# 47. DATA SAVER
+
+Data Saver should influence real behavior.
+
+Potential effects:
+
+* smaller image variants
+* less prefetching
+* deferred video
+* autoplay disabled
+* compressed media
+* fewer background updates
+* lower realtime verbosity where safe
+* less aggressive sync
+* lighter ad creatives
+* manual download control
+
+Do not make Data Saver a cosmetic toggle.
+
+---
+
+# 48. OFFLINE CONFLICT UX
+
+Design for realistic failures:
+
+* item edited on two devices
+* collaborator removed while offline
+* object deleted remotely
+* offline edit targets archived object
+* price changes while offline
+* inventory changes before checkout
+* membership revoked
+* stale permission
+* expired invitation
+
+Resolve automatically where safe.
+
+When user input is required, explain:
+
+* what changed
+* which version exists
+* what can be kept
+* what cannot be completed
+
+Avoid technical CRDT/database terminology.
+
+---
+
+# 49. ACTIVITY, NOTIFICATIONS AND AUDIT ARE DISTINCT
+
+Do not collapse everything into one feed.
+
+### Activity
+
+What happened around objects and relationships.
+
+### Notifications
+
+What needs the user's attention.
+
+### Audit/history
+
+Authoritative history, especially for professional operations.
+
+Examples:
+
+Activity:
+“Ama added 3 items.”
+
+Notification:
+“Your collection is now eligible for public discovery.”
+
+Audit:
+“Budget changed from GH₵300 to GH₵500 by Ama Mensah at 14:32.”
+
+Reuse shared event/provenance structures without confusing their purposes.
+
+---
+
+# 50. NOTIFICATION CENTER
+
+Support categories such as:
+
+* security
+* orders
+* payments
+* events
+* social
+* collaboration
+* Space membership
+* promotion
+* affiliate
+* integrations
+* automation
+* moderation
+* system
+
+Provide notification preferences.
+
+Future channels may include:
+
+* in-app
+* push
+* email
+* SMS
+* messaging integrations
+* webhook
+
+Include:
+
+* quiet hours
+* digests
+* locale
+* timezone
+* transactional vs marketing distinctions
+
+Do not make Inbox a marketing spam surface.
+
+---
+
+# 51. MONEY UX
+
+Adohi can contain many money concepts:
+
+* prices
+* purchases
+* refunds
+* commissions
+* platform fees
+* payouts
+* subscriptions
+* ad budgets
+* credits
+* invoices
+* usage charges
+* adjustments
+* chargebacks
+
+Create one coherent financial vocabulary and status language.
+
+Do not use “balance,” “earnings,” “credit” and “available” interchangeably.
+
+Differentiate:
+
+pending
+available
+reserved
+paid
+refunded
+reversed
+disputed.
+
+---
+
+# 52. SETTINGS ARCHITECTURE
+
+Do not create one giant Settings dump.
+
+Distinguish scope.
+
+### Account settings
+
+* profile
+* security
+* identity
+* devices/sessions
+* privacy
+* appearance
+* data
+* notification preferences
+* connected accounts
+
+### Personal preferences
+
+* Data Saver
+* default locale
+* downloads
+* recommendations
+* external ads where plan permits
+
+### Space settings
+
+* profile
+* members
+* roles
+* enabled capabilities
+* policies
+* commerce
+* integrations
+* billing
+* domains
+
+### Platform/enterprise settings
+
+Where permitted:
+
+* brand
+* feature packs
+* entitlements
+* policies
+* SSO
+* domains
+* audit
+* data residency
+* advanced security
+
+Settings must always make current scope obvious.
+
+---
+
+# 53. CONFIGURATION OVER HARD-CODING
+
+This is an Adohi-wide rule.
+
+Code implements **mechanisms**.
+
+Configuration defines **policy** wherever appropriate.
+
+Do not hard-code things such as:
+
+* public discovery thresholds
+* ad types
+* external-ad availability
+* payment-provider availability
+* attribution windows
+* token policies
+* return windows
+* seller policy options
+* notification channels
+* Space feature packs
+* AI provider/model
+* low-data thresholds
+* upload limits
+* promotion minimums
+* locale behavior
+* trust limits
+* role capability maps
+
+unless they are genuine non-negotiable invariants.
+
+Conceptually support configuration precedence such as:
+
+Platform
+→ Brand
+→ Country/legal entity/region
+→ Product family
+→ Plan / feature pack
+→ Space
+→ Object/offering/category
+→ transaction/order snapshot
+→ runtime risk override.
+
+A lower-level override must not bypass a higher-level invariant that forbids the override.
+
+---
+
+# 54. POLICY-AWARE UI
+
+The frontend should be capable of answering:
+
+Why is this unavailable?
+
+Not only:
+
+disabled=true.
+
+Examples:
+
+“Public discovery isn't available for private prayer requests.”
+
+“This promotion is awaiting verification.”
+
+“Returns are available until 18 September.”
+
+“Your role cannot change billing settings.”
+
+“Connect to the internet to confirm this purchase.”
+
+Where possible, hide irrelevant actions.
+
+Where understanding the unavailable capability provides value, show a disabled state with explanation.
+
+---
+
+# 55. PRIVACY
+
+Privacy must be understandable.
+
+Creation/sharing labels should use plain language such as:
+
+* Only me
+* Specific people
+* Anyone with the link
+* Public
+
+Do not expose internal ACL terminology.
+
+For sensitive objects, show precisely:
+
+* who can access
+* whether resharing is allowed
+* whether link access exists
+* expiration
+* collaborators
+* revocation options
+
+Do not treat global identity as permission to combine all private activity across Spaces/brands.
+
+---
+
+# 56. TRUST + SAFETY
+
+Prepare the UI for:
+
+* report
+* block
+* mute
+* moderation
+* appeals
+* advertiser review
+* seller verification
+* creator/business verification
+* fraud review
+* unsafe-link warnings
+* malware/file scanning state
+* copyright complaints
+* impersonation protection
+* transaction disputes
+
+Trust signals should be informative without creating a fake aura of guaranteed safety.
+
+Do not turn verification into misleading endorsement.
+
+---
+
+# 57. AI IS NOT JUST A CHATBOT
+
+AI must operate on Adohi's objects/actions.
+
+Useful interaction modes include:
+
+* Ask
+* Search
+* Explain
+* Summarize
+* Compare
+* Suggest
+* Generate
+* Transform
+* Organize
+* Analyze
+* Draft
+* Automate
+* Act
+
+AI should reuse the same underlying Action Registry as normal UI.
+
+Do not create an AI feature universe disconnected from the rest of Adohi.
+
+---
+
+# 58. AI ACTION RISK LEVELS
+
+Use different confirmation patterns according to consequence.
+
+### Low risk
+
+Examples:
+
+search
+summarize
+translate
+explain.
+
+Can happen directly.
+
+### Medium risk
+
+Examples:
+
+create draft
+tag records
+reorganize collection
+prepare campaign.
+
+Show result/review and allow undo where possible.
+
+### High risk
+
+Examples:
+
+spend ad budget
+purchase
+refund
+send bulk message
+change permissions
+delete data
+payout money.
+
+Require clear explicit approval and deterministic summary before execution.
+
+AI proposes.
+
+Authoritative systems execute.
+
+---
+
+# 59. AUTOMATION
+
+Create a simple normal-user automation experience such as:
+
+**When this happens → do this.**
+
+Examples:
+
+When price falls below X
+→ notify me.
+
+When event reaches 100 RSVPs
+→ notify organizers.
+
+When collection becomes public-eligible
+→ notify owner.
+
+When order changes state
+→ notify selected team.
+
+When integration fails
+→ retry and alert.
+
+Professional users can have a more advanced workflow builder.
+
+Do not expose infrastructure concepts like event buses to ordinary users.
+
+---
+
+# 60. INTEGRATIONS
+
+Build a consistent integration-management pattern.
+
+Show:
+
+* provider
+* capability
+* requested permissions
+* account connected
+* data read
+* data written
+* sync direction
+* last successful sync
+* status
+* errors
+* reconnect
+* logs where appropriate
+* disconnect
+
+An integration marketplace can eventually contain:
+
+storage
+CRM
+email
+SMS
+messaging
+accounting
+ERP
+shipping
+payments
+calendars
+video
+analytics
+AI
+identity
+external commerce
+social networks.
+
+---
+
+# 61. PUBLIC WEB SURFACES
+
+Do not design only the signed-in PWA.
+
+Many users will first meet Adohi through public URLs.
+
+Create excellent responsive public surfaces for:
+
+* Creator
+* Space
+* Product
+* Collection
+* Event
+* Content
+* Course
+* Business
+* Community
+* Service
+* Request/Offer where allowed
+
+Public pages should support:
+
+* meaningful metadata
+* canonical route concepts
+* share previews
+* structured semantic markup
+* good content hierarchy
+* accessibility
+* performance
+* indexable/noindex behavior according to visibility
+
+Unlisted content must not accidentally appear in public navigation/search/indexing.
+
+---
+
+# 62. SEO / AEO / MACHINE-READABLE PUBLIC DESIGN
+
+Where relevant, public pages should be structured so search engines and AI systems can understand:
+
+* entity
+* author
+* seller
+* date
+* location
+* price
+* availability
+* relationship
+* provenance
+* category
+* updated time
+
+Do not create empty/thin indexable pages merely because a tenant exists.
+
+Public eligibility should be quality/policy-aware.
+
+---
+
+# 63. PROVENANCE
+
+Where relevant, expose understandable provenance such as:
+
+* Created by
+* Recommended by
+* Sold by
+* Fulfilled by
+* Sponsored by
+* Affiliate relationship
+* AI-assisted
+* Updated
+* Verified
+* Source
+
+Do not overload every card.
+
+Show provenance where it affects trust, understanding or decision-making.
+
+---
+
+# 64. INTERNATIONAL-FIRST DESIGN
+
+Adohi is not a Ghana-only product.
+
+Ghana can be represented naturally in sample data, but the application must support users and organizations globally.
+
+Do not hard-code:
+
+* GH₵
+* US$
+* one date format
+* one timezone
+* Ghana addresses
+* US addresses
+* one payment provider
+* one phone format
+* one tax system
+
+Prepare components for:
+
+* localized currencies
+* international names
+* long text
+* multiple address structures
+* varying phone numbers
+* locale date/time
+* timezone awareness
+* right-to-left support
+* multiple languages
+* varying legal/policy requirements
+
+---
+
+# 65. ACCESSIBILITY
+
+Aim for WCAG AA or better.
+
+Requirements include:
+
+* keyboard navigation
+* visible focus
+* semantic headings
+* persistent form labels
+* accessible dialogs/sheets
+* accessible tables
+* screen-reader status announcements
+* reduced-motion support
+* contrast
+* non-color-only status
+* text zoom resilience
+* large touch targets
+* meaningful icon labels
+* video captions/transcripts where applicable
+* accessible charts
+
+Realtime updates should not overwhelm assistive technology.
+
+---
+
+# 66. MICROINTERACTIONS
+
+Use restrained meaningful interaction feedback.
+
+Examples:
+
+* Save
+* Follow
+* Share copied
+* Space switched
+* Sync completed
+* Promotion submitted
+* Eligibility unlocked
+* Order confirmed
+* Bulk job completed
+
+Avoid gratuitous confetti and excessive motion.
+
+Serious professional contexts should remain calm.
+
+---
+
+# 67. EMPTY STATES
+
+Design useful empty states.
+
+Examples:
+
+First collection:
+
+“Save things you want to compare, remember or share.”
+
+No Spaces:
+
+“Your Personal Space is ready. Create another Space when you need one for a group, community or organization.”
+
+No campaign:
+
+“Promote an eligible public object when you want to reach more people.”
+
+No orders:
+
+“Orders you place across participating stores will appear here.”
+
+Teach naturally.
+
+Do not write marketing fluff.
+
+---
+
+# 68. LOADING / ERROR / EXCEPTION STATES
+
+Implement real states for:
+
+* initial loading
+* partial loading
+* stale data
+* offline
+* slow network
+* retry
+* permission denied
+* expired invitation
+* expired link
+* revoked link
+* removed object
+* payment failure
+* return rejected
+* promotion pending review
+* failed campaign
+* failed integration
+* failed sync
+* bulk partial failure
+* search no-results
+* unavailable feature
+* server maintenance
+
+Avoid generic “Something went wrong” when a more useful explanation is possible.
+
+---
+
+# 69. EXTERNAL SURFACES
+
+Adohi should not assume everything happens inside its main application.
+
+Design components and routes with eventual reuse in:
+
+* share previews
+* embeds
+* QR journeys
+* email
+* newsletters
+* POS/display surfaces
+* partner portals
+* white-label experiences
+* public widgets
+* external integrations
+
+Do not duplicate the product model for every surface.
+
+---
+
+# 70. ANALYTICS SHOULD FOCUS ON OUTCOMES
+
+Do not merely build walls of vanity charts.
+
+For an individual/creator:
+
+* views
+* saves
+* shares
+* followers
+* conversions
+* earnings
+
+For business:
+
+* revenue
+* conversion
+* orders
+* customer activity
+* campaign outcomes
+* product performance
+
+For operations:
+
+surface:
+
+“What should I do?”
+
+not only:
+
+“What happened?”
+
+Useful action-oriented examples:
+
+“Your event is getting views but few RSVPs.”
+
+“3 products generate most abandoned carts.”
+
+“This integration has failed 4 times today.”
+
+---
+
+# 71. SAMPLE STORY / DEMO DATA
+
+Use coherent realistic sample data rather than lorem ipsum.
+
+Example user:
+
+**Ama Mensah**
+
+Possible contexts:
+
+* Ama's Personal Space
+* Ama Creates — Creator
+* Acme Studio — Business
+* Friends Trip — Group
+
+Useful sample objects:
+
+Collection:
+“Best laptops for university under GH₵10,000”
+
+Creator collection:
+“My everyday work setup”
+
+Event:
+“Accra Creators Meetup”
+
+Product:
+“Everyday Canvas Backpack”
+
+Group plan:
+“Cape Coast Weekend Plan”
+
+Use Ghanaian examples naturally, but include enough international-ready structure to make global support obvious.
+
+Do not imply that GH₵ is the system's only currency.
+
+---
+
+# 72. CORE END-TO-END FLOWS TO IMPLEMENT
+
+At minimum, make these major flows work coherently.
+
+### Flow A — First-time individual
+
+Guest/shared object
+→ signup/sign-in continuity
+→ Personal Home
+→ Save object
+→ Create list/collection
+→ add note/reminder.
+
+### Flow B — Offline utility
+
+Wishlist/list
+→ connection lost
+→ edit locally
+→ pending-sync indicator
+→ reconnect
+→ reconciliation
+→ synced.
+
+### Flow C — Share + Earned Discovery
+
+Create private/unlisted collection
+→ share secure link
+→ guest views
+→ analytics/progress
+→ policy threshold reached
+→ public eligibility unlocked
+→ owner intentionally publishes
+→ object becomes discoverable.
+
+### Flow D — Context adaptation
+
+Personal context
+→ Space switcher
+→ Creator Space
+→ navigation/actions change
+→ Business Space
+→ professional management layout.
+
+### Flow E — Creator + commerce
+
+Creator profile
+→ recommendation collection
+→ Product
+→ save/compare
+→ cart
+→ checkout
+→ order.
+
+### Flow F — Delivery
+
+Order
+→ fulfillment tracking
+→ awaiting confirmation
+→ buyer views confirmation code/instructions
+→ authorized actor confirms
+→ delivered state.
+
+### Flow G — Return/refund
+
+Order
+→ View policy
+→ Request return/refund
+→ reason/evidence
+→ progress
+→ approved/denied/escalated
+→ refund status.
+
+### Flow H — Promote
+
+Eligible public Event/Product/Collection
+→ Promote
+→ Goal
+→ Audience
+→ Budget
+→ Preview
+→ Launch
+→ campaign status/analytics.
+
+### Flow I — Professional bulk operation
+
+Business catalog/content
+→ select many
+→ choose action
+→ preview
+→ confirm
+→ async progress
+→ partial success/failure
+→ retry/undo where possible.
+
+### Flow J — Affiliate
+
+Creator recommendation
+→ create opaque affiliate link
+→ privately label source
+→ share
+→ dashboard shows click/conversion/eligible earning.
+
+---
+
+# 73. PRIORITY FRONTEND SURFACES
+
+Build the system so it can support at least:
+
+1. Welcome / authentication
+2. Contextual onboarding
+3. Guest shared-object view
+4. Personal Home
+5. Space switcher
+6. Universal Search / Command
+7. Discover
+8. Universal Create
+9. Lists
+10. Wishlist
+11. Collection
+12. Comparison
+13. Plan
+14. Event
+15. Notes
+16. Offline library
+17. Share/link settings
+18. Earned Discovery progress/unlock
+19. Public Creator Space
+20. Creator owner view
+21. Community
+22. Business overview
+23. Professional table/list view
+24. Catalog
+25. Product detail
+26. Cart
+27. Checkout
+28. Order detail
+29. Delivery confirmation
+30. Return/refund workflow
+31. Promote wizard
+32. Ads Manager
+33. Affiliate/referral dashboard
+34. Notifications
+35. Activity
+36. Profile / You
+37. Account settings
+38. Space settings
+39. Privacy
+40. Data Saver/offline settings
+41. External-ad preference
+42. Integrations
+43. Automation
+44. AI action surfaces
+45. Billing/earnings where appropriate
+
+Do not generate 45 unrelated pages.
+
+Reuse the same design system, app shell, object grammar and state components.
+
+---
+
+# 74. ROUTING
+
+Use meaningful route architecture.
+
+Do not bind route names tightly to provider implementation.
+
+Support:
+
+* public object URLs
+* signed-in app routes
+* Space-scoped management routes
+* deep links from notification
+* resumed checkout
+* integration callback continuity
+* invitation continuity
+* campaign detail
+* order detail
+* exact comment/thread navigation
+* share-link resolver paths
+
+Where an opaque short-link resolver is external to the main frontend, represent the correct destination behavior.
+
+---
+
+# 75. CODE ORGANIZATION
+
+Use a scalable structure based on the existing repository where possible.
+
+Conceptually separate:
+
+* app/routes
+* shared UI
+* design tokens
+* domain objects
+* actions
+* contexts
+* features
+* adapters
+* API clients
+* local data/sync
+* configuration
+* permissions/policy
+* mock/dev fixtures
+* tests
+
+Do not create a single `/components` folder containing hundreds of unrelated files.
+
+Do not over-generalize abstractions before they are needed.
+
+A useful rule:
+
+When two or three real features need the same mechanism, generalize it.
+
+Examples:
+
+Collections + Events + Products all need Share
+→ build Share infrastructure.
+
+Creator + Business + Community need Membership
+→ generalize Relationship/Membership.
+
+AI + Bulk + Buttons need actions
+→ Action Registry.
+
+Products + Services + Events need promotion
+→ Promotable Object.
+
+Avoid abstraction for theoretical purity.
+
+---
+
+# 76. API / CONTRACT DISCIPLINE
+
+Do not let frontend screens independently invent backend APIs.
+
+Use existing contracts where present.
+
+If APIs are unavailable but the frontend must be built:
+
+1. define typed frontend-facing contracts,
+2. isolate them behind adapters,
+3. use realistic mock implementations,
+4. make replacement with real providers straightforward.
+
+Prefer contract-driven behavior.
+
+Distinguish:
+
+frontend mock
+from
+authoritative backend state.
+
+Do not pretend mock transactions are production transactions.
+
+---
+
+# 77. PERFORMANCE
+
+Treat performance as product design.
+
+Pay attention to:
+
+* Core Web Vitals
+* initial JS
+* hydration
+* code splitting
+* image optimization
+* lazy loading
+* route prefetch policy
+* virtualized long lists where needed
+* cache strategy
+* realtime connection count
+* slow-network behavior
+* service-worker strategy
+* bundle size
+* ad weight
+* font loading
+
+Personal utility should feel nearly instant.
+
+Professional screens may be data-heavy but should still remain responsive.
+
+---
+
+# 78. SECURITY-CONSCIOUS FRONTEND
+
+Do not rely on frontend hiding as authorization.
+
+Do not expose:
+
+* secrets
+* sensitive opaque-token internals
+* full payment credentials
+* delivery confirmation secrets in analytics
+* unrestricted admin data
+* service credentials
+
+Treat unlisted URLs as access-sensitive.
+
+Avoid storing sensitive data in unsafe persistent browser locations merely for convenience.
+
+Design with server authority in mind.
+
+---
+
+# 79. TESTING
+
+Where the environment supports it, implement tests for critical interaction logic.
+
+Prioritize:
+
+* responsive components
+* permission rendering
+* context switching
+* offline pending state
+* share visibility
+* public eligibility behavior
+* checkout validation
+* refund workflow
+* promotion confirmation
+* destructive action confirmation
+* accessibility basics
+
+Use visual regression/component stories if the current repository supports them.
+
+---
+
+# 80. DO NOT DO THESE THINGS
+
+Do not:
+
+* build a mega-menu containing every Adohi capability
+* make Spaces something users must understand before getting value
+* make Personal mode look like Salesforce
+* make Business mode look like Instagram
+* create separate visual products for ecommerce/social/CMS/ads
+* expose Keycloak/Vendure/Payload/Supabase/Revive/Prebid to normal users
+* hard-code Ghana-only assumptions
+* hard-code one payment provider
+* hard-code a public eligibility threshold into components
+* expose affiliate IDs in URLs
+* make private content public automatically
+* make payment bypass privacy rules
+* treat paid placement as organic popularity
+* hide sponsorship disclosure
+* allow AI to silently spend money
+* allow offline mode to fake server-confirmed transactions
+* use lorem ipsum
+* create meaningless dashboard charts
+* create dozens of disconnected design systems
+* introduce a new dependency for every feature
+* redesign existing good source/repository conventions without justification
+* stop after creating a plan when implementation is possible
+
+---
+
+# 81. IMPLEMENTATION SEQUENCE
+
+Work in this order.
+
+### Phase 1 — Source understanding
+
+Read all uploaded Adohi sources and existing frontend/repository files.
+
+Internally establish:
+
+* current decisions
+* superseded decisions
+* domain vocabulary
+* key workflows
+* design constraints
+* existing stack
+
+### Phase 2 — Foundations
+
+Create/normalize:
+
+* design tokens
+* typography
+* color modes
+* spacing
+* radius
+* elevation
+* icons
+* primitives
+* responsive containers
+* accessibility behavior
+
+### Phase 3 — Context architecture
+
+Implement:
+
+* account context
+* Space context
+* role/relationship context
+* entitlement/capability context
+* policy/configuration context
+* connectivity context
+
+### Phase 4 — App shell
+
+Implement:
+
+* mobile navigation
+* desktop navigation
+* Space switcher
+* search/command
+* Create
+* notifications
+* profile/account access
+
+### Phase 5 — Personal utility
+
+Implement a coherent useful individual experience first.
+
+### Phase 6 — Sharing + public lifecycle
+
+Implement share/unlisted/public eligibility/public states.
+
+### Phase 7 — Discovery + public surfaces
+
+Build Search, Discover and strong public object pages.
+
+### Phase 8 — Creator/community
+
+Extend the same primitives.
+
+### Phase 9 — Commerce
+
+Integrate commerce contracts and buyer/order flows.
+
+### Phase 10 — Professional operation
+
+Business, tables, bulk actions, analytics.
+
+### Phase 11 — Monetization
+
+Promote, Ads, affiliate/referral, relevant billing surfaces.
+
+### Phase 12 — AI/automation/integrations
+
+Extend existing object/action primitives rather than inventing a second product.
+
+---
+
+# 82. WHEN THE ENTIRE BACKEND IS NOT AVAILABLE
+
+Do not block frontend progress unnecessarily.
+
+Build realistic frontend behavior against well-defined typed adapters.
+
+Provide:
+
+* deterministic mock data
+* mock latency
+* error cases
+* loading states
+* offline cases
+* permissions
+* realistic policy configurations
+
+Keep mock providers easy to replace.
+
+For example, the UI should not require live commerce just to demonstrate:
+
+Product
+→ cart
+→ checkout shell
+→ order state.
+
+But clearly separate simulated behavior from real connected behavior.
+
+---
+
+# 83. DESIGN SYSTEM ACCEPTANCE TEST
+
+Before considering the work coherent, prove the design system handles these six different object families:
+
+### Supply
+
+Product
+
+### Personal
+
+Collection
+
+### Temporal
+
+Event
+
+### Demand
+
+Request
+
+### Relationship-heavy
+
+Space / Community
+
+### Operational
+
+Campaign
+
+For each, demonstrate enough of:
+
+* public view
+* compact result/card
+* owner/manage view
+* shared/unlisted state where applicable
+* mobile behavior
+* desktop behavior
+* primary actions
+* permission variation
+* AI/action state
+* search/discovery appearance
+
+If those require six unrelated UI systems, redesign the primitives.
+
+---
+
+# 84. EXPERIENCE ACCEPTANCE TEST
+
+A normal user should think:
+
+**“This is useful to me even if nobody else I know is here.”**
+
+After sharing:
+
+**“This makes organizing and sharing easier.”**
+
+A creator should think:
+
+**“I can build an audience and earn here.”**
+
+A merchant should think:
+
+**“Commerce feels native rather than bolted on.”**
+
+A business should think:
+
+**“This is serious enough for real operations.”**
+
+An organization should think:
+
+**“Roles, privacy, policy and administration are understood.”**
+
+An advertiser should think:
+
+**“I can promote something without learning ad-tech.”**
+
+A low-bandwidth user should think:
+
+**“The app still respects my connection and data.”**
+
+Across all of them:
+
+**“This is still Adohi.”**
+
+---
+
+# 85. FINAL PRODUCT PRINCIPLE
+
+Whenever you must choose between showing more functionality and showing only what matters in context:
+
+**Choose context.**
+
+When choosing between desktop density and mobile usability:
+
+**Design mobile interaction first, then intelligently recompose for larger screens.**
+
+When choosing between exposing technical flexibility and presenting a simple interface:
+
+**Keep complexity underneath.**
+
+When choosing between a separate subsystem and extending the Adohi Object + Action grammar:
+
+**Prefer the native Adohi model when it genuinely fits.**
+
+When choosing between hard-coded policy and configurable policy:
+
+**Prefer configuration unless it is a true invariant.**
+
+When choosing between generic abstraction and evidence-based reuse:
+
+**Abstract only when real features demonstrate the shared need.**
+
+When choosing between a visually impressive demo and a maintainable implementation:
+
+**Build the maintainable implementation.**
+
+---
+
+# 86. WHAT I EXPECT YOU TO DELIVER
+
+Do not return only recommendations.
+
+Where the ChatGPT environment allows file/code creation and editing, actually create the frontend.
+
+Deliver a cohesive implementation including:
+
+* responsive app shell
+* design system
+* reusable components
+* realistic data
+* context-aware navigation
+* Personal utility surfaces
+* Space switching
+* guest/public surfaces
+* sharing
+* Earned Discovery
+* discovery/search
+* creator/business contexts
+* commerce surfaces
+* low-data/offline states
+* promotion/ads surfaces
+* account/settings foundations
+* necessary mock adapters
+* accessibility
+* loading/error/empty states
+
+Preserve and improve any useful existing repository structure.
+
+Do not delete functional source files merely to replace them with a prettier demo.
+
+Do not rewrite backend services unless the task genuinely requires it.
+
+If the repository contains backend/API contracts, use them.
+
+If implementation gaps exist, isolate them with typed adapters and TODOs rather than inventing hidden behavior.
+
+---
+
+# 87. FINAL QUALITY BAR
+
+The result should not look like:
+
+a generic AI-generated website
+a generic shadcn dashboard
+a Shopify clone
+a LinkedIn clone
+a Facebook clone
+a Notion clone
+a giant admin panel
+or five apps stitched together.
+
+It should look and behave like a distinctive platform whose complexity is intentionally hidden by excellent product architecture.
+
+Adohi should be:
+
+**mobile-native without being mobile-only
+social without being noisy
+personal without being trivial
+professional without being sterile
+vibrant without being childish
+powerful without being overwhelming
+global without feeling generic
+commercial without becoming an ad-filled storefront
+offline-capable without feeling compromised
+AI-ready without becoming “a chatbot with pages.”**
+
+The core experience should naturally connect:
+
+**Capture
+→ Organize
+→ Plan
+→ Decide
+→ Remember
+→ Share
+→ Collaborate
+→ Earn Discovery
+→ Discover
+→ Participate
+→ Transact
+→ Earn
+→ Promote
+→ Operate
+→ Automate**
+
+with the user seeing only the portion relevant to what they are doing.
+
+Build Adohi so the surface feels simple and the system underneath can grow for years.
+

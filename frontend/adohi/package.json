@@ -1,0 +1,32 @@
+{
+  "name": "adohi",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack --port 3010",
+    "build": "next build",
+    "start": "next start --hostname 0.0.0.0 --port 3010",
+    "lint": "eslint",
+    "check-types": "tsc --noEmit",
+    "test:e2e": "node e2e/scripts/run-e2e.cjs test",
+    "test:visual": "node e2e/scripts/run-e2e.cjs test e2e/visual",
+    "test:e2e:install": "PLAYWRIGHT_CHROMIUM_USE_HEADLESS_SHELL=0 playwright install chromium"
+  },
+  "dependencies": {
+    "@stripe/react-stripe-js": "^6.8.2",
+    "@stripe/stripe-js": "^9.14.0",
+    "next": "15.5.9",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.9",
+    "typescript": "^5"
+  }
+}

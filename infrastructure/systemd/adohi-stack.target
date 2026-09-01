@@ -1,0 +1,7 @@
+[Unit]
+Description=Adohi production application stack
+Wants=adohi-infrastructure.service adohi-core.service adohi-payload.service adohi-vendure.service adohi-vendure-worker.service adohi-frontend.service
+After=adohi-infrastructure.service
+
+[Install]
+WantedBy=multi-user.target

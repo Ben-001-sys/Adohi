@@ -1,0 +1,10 @@
+{
+  "name": "Adohi",
+  "short_name": "Adohi",
+  "start_url": "./index.html#home",
+  "display": "standalone",
+  "background_color": "#fcfbf8",
+  "theme_color": "#4b275f",
+  "description": "Useful alone. Better together.",
+  "icons": []
+}

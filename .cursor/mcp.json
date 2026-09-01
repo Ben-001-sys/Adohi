@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "--yes",
+        "@playwright/mcp@latest",
+        "--headless",
+        "--isolated",
+        "--no-sandbox",
+        "--viewport-size",
+        "1280x800"
+      ]
+    },
+    "vendure-docs": {
+      "url": "https://docs.vendure.io/mcp",
+      "type": "streamableHttp"
+    },
+    "icons8mcp": {
+      "url": "https://mcp.icons8.com/mcp/"
+    }
+  }
+}

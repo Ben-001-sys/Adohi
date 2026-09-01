@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#4b275f" />
+  <meta name="description" content="Adohi frontend foundation — personal utility that grows into sharing, discovery, commerce and professional work." />
+  <title>Adohi — Useful alone. Better together.</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <button class="wordmark" data-route="home" aria-label="Go to Home">Adohi</button>
+
+      <button class="space-button" data-action="open-spaces" aria-haspopup="dialog">
+        <span class="space-dot" aria-hidden="true"></span>
+        <span id="spaceButtonLabel">Ama's Personal Space</span>
+        <span aria-hidden="true">⌄</span>
+      </button>
+
+      <button class="search-trigger" data-action="open-search" aria-label="Search Adohi or run an action">
+        <span aria-hidden="true">⌕</span>
+        <span>Search Adohi or run an action…</span>
+        <kbd>⌘ K</kbd>
+      </button>
+
+      <div class="topbar-actions">
+        <button id="syncButton" class="icon-button status-button" data-action="toggle-network" aria-label="Connectivity status">
+          <span id="syncIcon" aria-hidden="true">●</span>
+          <span id="syncLabel">Online</span>
+        </button>
+        <button class="icon-button" data-route="notifications" aria-label="Notifications">
+          <span aria-hidden="true">◉</span><span class="notification-dot"></span>
+        </button>
+        <button class="avatar-button" data-action="open-account" aria-haspopup="dialog" aria-label="Account menu">AM</button>
+      </div>
+    </header>
+
+    <aside class="sidebar" aria-label="Primary">
+      <nav id="sidebarNav"></nav>
+      <div class="sidebar-foot">
+        <button class="secondary-action" data-action="open-create"><span>＋</span> Create</button>
+        <button class="quiet-action" data-route="settings"><span>⚙</span> Settings</button>
+      </div>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1"></main>
+
+    <nav id="bottomNav" class="bottom-nav" aria-label="Mobile navigation"></nav>
+  </div>
+
+  <dialog id="modal" class="modal">
+    <div id="modalContent"></div>
+  </dialog>
+
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <div id="srStatus" class="sr-only" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

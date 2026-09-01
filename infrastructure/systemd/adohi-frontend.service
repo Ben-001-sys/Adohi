@@ -1,0 +1,20 @@
+[Unit]
+Description=Adohi Next.js frontend
+Wants=adohi-infrastructure.service
+After=adohi-infrastructure.service
+PartOf=adohi-stack.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@ROOT@/frontend/adohi
+Environment=PATH=@NODE_BIN_DIR@:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=-@ROOT@/frontend/adohi/.env
+Environment=NODE_ENV=production
+ExecStart=@PNPM@ start
+Restart=always
+RestartSec=5s
+
+[Install]
+WantedBy=adohi-stack.target

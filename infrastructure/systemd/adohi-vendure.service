@@ -1,0 +1,23 @@
+[Unit]
+Description=Adohi Vendure server
+Wants=adohi-infrastructure.service
+After=adohi-infrastructure.service
+PartOf=adohi-stack.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@ROOT@/vendure/apps/server
+Environment=PATH=@NODE_BIN_DIR@:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=-@ROOT@/vendure/apps/server/.env
+Environment=NODE_ENV=development
+Environment=APP_ENV=dev
+Environment=PORT=3040
+Environment=VENDURE_SERVER_PORT=3040
+ExecStart=@NODE_BIN_DIR@/node dist/index.js
+Restart=always
+RestartSec=5s
+
+[Install]
+WantedBy=adohi-stack.target

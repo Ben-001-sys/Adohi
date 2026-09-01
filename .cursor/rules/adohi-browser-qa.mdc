@@ -1,0 +1,34 @@
+---
+description: How to run Adohi browser automation and visual QA
+globs: frontend/adohi/**/*
+alwaysApply: false
+---
+
+# Adohi browser QA
+
+The Adohi Next.js app lives in `frontend/adohi`. Do not use Payload or Vendure Playwright for this app.
+
+## Start the app
+
+```bash
+cd frontend/adohi
+npm run dev
+```
+
+Local URL is `http://127.0.0.1:3010`. Override with `ADOHI_PORT` / `ADOHI_BASE_URL`.
+
+## Run the browser suite
+
+```bash
+cd frontend/adohi
+npm run test:e2e:install   # once per machine
+npm run test:e2e
+```
+
+Captured screenshots land in `frontend/adohi/e2e/screenshots/captured/`.
+Never overwrite `frontend/adohi-frontend-foundation/ui-images/`.
+Map references via `frontend/adohi/e2e/references/ui-images.json`.
+
+## Agent visual inspection
+
+Launch Playwright MCP (configured in `.cursor/mcp.json`), navigate to `http://127.0.0.1:3010`, set viewport, screenshot, and compare against the mapped `ui-images` file. HTTP 200 is not visual QA.

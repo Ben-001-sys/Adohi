@@ -1,0 +1,96 @@
+http:
+
+  routers:
+
+    payload:
+      rule: "Host(`payload.emma.benuel.dedyn.io`)"
+      entryPoints:
+        - websecure
+      service: payload
+      tls:
+        certResolver: letsencrypt
+
+    vendureback-payments:
+      rule: "Host(`vendureback.emma.benuel.dedyn.io`) && PathPrefix(`/payments`)"
+      entryPoints:
+        - websecure
+      service: vendureapi
+      tls:
+        certResolver: letsencrypt
+      priority: 200
+
+    vendureback:
+      rule: "Host(`vendureback.emma.benuel.dedyn.io`)"
+      entryPoints:
+        - websecure
+      service: vendureback
+      tls:
+        certResolver: letsencrypt
+      priority: 10
+
+    vendurefront:
+      rule: "Host(`vendurefront.emma.benuel.dedyn.io`)"
+      entryPoints:
+        - websecure
+      service: vendurefront
+      tls:
+        certResolver: letsencrypt
+
+    adohi:
+      rule: "Host(`adohi.benuel.dedyn.io`)"
+      entryPoints:
+        - websecure
+      service: adohi
+      tls:
+        certResolver: letsencrypt
+
+    platformcore:
+      rule: "Host(`core.adohi.benuel.dedyn.io`)"
+      entryPoints:
+        - websecure
+      service: platformcore
+      tls:
+        certResolver: letsencrypt
+
+    vendureapi:
+      rule: "Host(`vendureapi.emma.benuel.dedyn.io`)"
+      entryPoints:
+        - websecure
+      service: vendureapi
+      tls:
+        certResolver: letsencrypt
+
+  services:
+
+    vendureback:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:5173"
+
+    # Vendure customer storefront (vendure/apps/storefront)
+    vendurefront:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:3001"
+
+    payload:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:3000"
+
+    # Adohi Next.js frontend (frontend/adohi)
+    adohi:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:3010"
+
+    platformcore:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:3020"
+
+    # Vendure Shop/Admin GraphQL + assets (operators/GraphiQL only; Adohi UI never calls this)
+    vendureapi:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:3040"

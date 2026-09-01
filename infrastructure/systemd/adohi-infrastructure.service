@@ -1,0 +1,19 @@
+[Unit]
+Description=Adohi Docker infrastructure
+Wants=docker.service
+After=docker.service network-online.target
+PartOf=adohi-stack.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/bin/sh -c '/usr/bin/docker network inspect sso-test-data >/dev/null 2>&1 || /usr/bin/docker network create sso-test-data'
+ExecStart=/usr/bin/docker compose -f @ROOT@/infrastructure/compose.yaml up -d --wait
+ExecStart=/usr/bin/docker compose -f @ROOT@/infrastructure/traefik/compose.yaml up -d --wait
+ExecStop=/usr/bin/docker compose -f @ROOT@/infrastructure/traefik/compose.yaml stop
+ExecStop=/usr/bin/docker compose -f @ROOT@/infrastructure/compose.yaml stop
+TimeoutStartSec=10min
+TimeoutStopSec=2min
+
+[Install]
+WantedBy=adohi-stack.target

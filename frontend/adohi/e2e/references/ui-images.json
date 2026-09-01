@@ -1,0 +1,196 @@
+{
+  "source": "frontend/adohi-frontend-foundation/ui-images",
+  "implementationBase": "http://127.0.0.1:3010",
+  "note": "Reference captures are of the vanilla demo. Filenames are noisy; this map is authoritative. Never overwrite ui-images.",
+  "images": [
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html-2026-08-29-16_58_11.png",
+      "route": "/",
+      "viewport": "desktop-1280+",
+      "state": "personal-home",
+      "context": "Personal Space home: Today, Continue, Saved for later, recent Spaces"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app(mobile-view).png",
+      "route": "/",
+      "viewport": "mobile-360-390",
+      "state": "personal-home",
+      "context": "Personal Home mobile with bottom nav"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html-2026-08-29-16_58_50.png",
+      "route": "/saved",
+      "viewport": "desktop-1280+",
+      "state": "saved-one-item",
+      "context": "Saved library with 14-inch Studio Laptop"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview(mobile-view).png",
+      "route": "/saved",
+      "viewport": "mobile-360-390",
+      "state": "saved-one-item",
+      "context": "Saved mobile"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html-2026-08-29-16_59_30.png",
+      "route": "/collections",
+      "viewport": "desktop-1280+",
+      "state": "default",
+      "context": "Collections grid"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app (mobile-view).png",
+      "route": "/collections",
+      "viewport": "mobile-360-390",
+      "state": "default",
+      "context": "Collections mobile"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html-2026-08-29-16_59_47.png",
+      "route": "/plans",
+      "viewport": "desktop-1280+",
+      "state": "default",
+      "context": "Plans: Laptop purchase plan and Cape Coast Weekend Plan"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html-2026-08-29-17_00_17.png",
+      "route": "/discover",
+      "viewport": "desktop-1280+",
+      "state": "default",
+      "context": "Discover with organic + Sponsored"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html-mobile-view.png",
+      "route": "/discover",
+      "viewport": "mobile-360-390",
+      "state": "default",
+      "context": "Discover mobile"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html mobile-view.png",
+      "route": "/discover",
+      "viewport": "mobile-360-390",
+      "state": "default",
+      "context": "Discover mobile duplicate filename"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html-2026-08-29-17_00_47.png",
+      "route": "/purchases",
+      "viewport": "desktop-1280+",
+      "state": "default",
+      "context": "Purchases list"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html--mobile-view.png",
+      "route": "/purchases",
+      "viewport": "mobile-360-390",
+      "state": "default",
+      "context": "Purchases mobile"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html-2026-08-29-17_01_02.png",
+      "route": "/offline",
+      "viewport": "desktop-1280+",
+      "state": "online-synced",
+      "context": "Offline & sync with empty queue"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html---mobile-view.png",
+      "route": "/offline",
+      "viewport": "mobile-360-390",
+      "state": "online-synced",
+      "context": "Offline mobile"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html--desktop-search.png",
+      "route": "/",
+      "viewport": "desktop-1280+",
+      "state": "search-open",
+      "context": "Command palette overlay"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html--mobile--search.png",
+      "route": "/",
+      "viewport": "mobile-360-390",
+      "state": "search-open",
+      "context": "Search overlay mobile"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html--desktop-create.png",
+      "route": "/",
+      "viewport": "desktop-1280+",
+      "state": "create-open",
+      "context": "Create menu in Personal Space"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html--mobile-create.png",
+      "route": "/",
+      "viewport": "mobile-360-390",
+      "state": "create-open",
+      "context": "Create menu mobile"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html-2desktop-space.png",
+      "route": "/",
+      "viewport": "desktop-1280+",
+      "state": "space-switcher-open",
+      "context": "Switch Space modal"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html-mobile-space.png",
+      "route": "/",
+      "viewport": "mobile-360-390",
+      "state": "space-switcher-open",
+      "context": "Switch Space modal mobile"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-collection.png",
+      "route": "/",
+      "viewport": "desktop-1280+",
+      "state": "share-collection-open",
+      "context": "Share collection modal"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app--c.png",
+      "route": "/",
+      "viewport": "mobile-360-390",
+      "state": "share-collection-open",
+      "context": "Share collection mobile"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html--desktop-settings.png",
+      "route": "/settings",
+      "viewport": "desktop-1280+",
+      "state": "account-tab",
+      "context": "Settings Account panel"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-mobile-setting.png",
+      "route": "/settings",
+      "viewport": "mobile-360-390",
+      "state": "account-tab",
+      "context": "Settings mobile"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-htm.png",
+      "route": "/products/backpack",
+      "viewport": "desktop-1280+",
+      "state": "default",
+      "context": "Product detail Everyday Canvas Backpack"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-ht.png",
+      "route": "/products/backpack",
+      "viewport": "mobile-360-390",
+      "state": "default",
+      "context": "Product detail mobile"
+    },
+    {
+      "file": "screencapture-file-C-Users-admin-Downloads-adohi-frontend-foundation-adohi-app-preview-html--mobile-view.png",
+      "route": "/offline",
+      "viewport": "mobile-360-390",
+      "state": "online-synced",
+      "context": "Likely Offline mobile alternate crop"
+    }
+  ]
+}
