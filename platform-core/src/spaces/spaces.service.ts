@@ -18,6 +18,7 @@ import { RoleBindingEntity } from "../memberships/persistence/role-binding.entit
 import { ToolsService } from "../tools/tools.service";
 import { capabilitiesForRoles } from "../authorization/capability-map";
 import { assertSpaceName, assertSpaceType } from "./space.rules";
+import { frontendPublicBaseUrl } from "../identity/frontend-return";
 import { allocateUniqueSpaceSlug } from "./space-slug";
 import { SpaceEntity } from "./persistence/space.entity";
 
@@ -175,7 +176,7 @@ export class SpacesService {
       ]);
     const roles = actor && membership ? await this.membershipsService.rolesFor(actor.id, space.id) : [];
     const capabilities = capabilitiesForRoles(roles, space.type);
-    const frontend = (process.env.FRONTEND_PUBLIC_URL ?? "http://127.0.0.1:3010").replace(/\/$/, "");
+    const frontend = frontendPublicBaseUrl();
     const member = Boolean(membership);
     return {
       space: {

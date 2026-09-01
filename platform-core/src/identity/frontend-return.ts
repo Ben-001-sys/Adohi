@@ -8,6 +8,10 @@ export function frontendPublicOrigins(): string[] {
     .filter(Boolean);
 }
 
+export function frontendPublicBaseUrl(): string {
+  return frontendPublicOrigins()[0] ?? DEFAULT_FRONTEND;
+}
+
 export function sanitizeFrontendReturnTo(raw?: string): string | null {
   if (!raw) {
     return null;

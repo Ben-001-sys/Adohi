@@ -1,4 +1,9 @@
-import { appendHandoff, frontendHomeUrl, sanitizeFrontendReturnTo } from "../../src/identity/frontend-return";
+import {
+  appendHandoff,
+  frontendHomeUrl,
+  frontendPublicBaseUrl,
+  sanitizeFrontendReturnTo,
+} from "../../src/identity/frontend-return";
 
 describe("frontend returnTo", () => {
   const previous = process.env.FRONTEND_PUBLIC_URL;
@@ -25,6 +30,11 @@ describe("frontend returnTo", () => {
     process.env.FRONTEND_PUBLIC_URL = "https://adohi.benuel.dedyn.io,http://127.0.0.1:3010";
     expect(frontendHomeUrl("https://adohi.benuel.dedyn.io/welcome")).toBe("https://adohi.benuel.dedyn.io/");
     expect(frontendHomeUrl()).toBe("https://adohi.benuel.dedyn.io/");
+  });
+
+  it("uses the first origin for invitation and public Space URLs", () => {
+    process.env.FRONTEND_PUBLIC_URL = "https://adohi.benuel.dedyn.io,http://127.0.0.1:3010";
+    expect(frontendPublicBaseUrl()).toBe("https://adohi.benuel.dedyn.io");
   });
 
   it("appends a one-time handoff without dropping next", () => {

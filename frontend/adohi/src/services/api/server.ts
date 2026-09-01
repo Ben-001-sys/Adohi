@@ -10,7 +10,8 @@ export function corePublicUrl(): string {
 }
 
 export function frontendPublicUrl(): string {
-  return (process.env.FRONTEND_PUBLIC_URL ?? "http://127.0.0.1:3010").replace(/\/$/, "");
+  const raw = process.env.FRONTEND_PUBLIC_URL ?? "http://127.0.0.1:3010";
+  return raw.split(",")[0]?.trim().replace(/\/$/, "") || "http://127.0.0.1:3010";
 }
 
 export function coreSessionCookieName(): string {

@@ -13,6 +13,20 @@ import { ObjectPicker } from "@/components/objects/ObjectPicker";
 import { AUDIENCE, BUSINESS_INSIGHTS, CREATOR_INSIGHTS, CUSTOMERS, MEMBERS } from "@/fixtures/ama";
 import { formatCharge } from "@/domains/money";
 import { ContentEditor } from "@/features/content/ContentEditor";
+
+function invitationAcceptUrl(invite: { id: string; acceptUrl?: string }) {
+  const fallback = typeof window === "undefined" ? `/invitations/${invite.id}` : `${window.location.origin}/invitations/${invite.id}`;
+  const raw = invite.acceptUrl?.trim();
+  if (!raw || raw.includes(",")) return fallback;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return fallback;
+    if (!url.pathname.startsWith("/invitations/")) return fallback;
+    return url.toString();
+  } catch {
+    return fallback;
+  }
+}
 import { contentRepository, libraryRepository, membershipRepository } from "@/repositories/tools";
 import { AdohiApiError } from "@/services/api/errors";
 import type { ContentSchema, InvitationResponse, LibraryItem } from "@/services/api/types";
@@ -258,7 +272,7 @@ export function MembersPage() {
                   invite.status === "PENDING" ? (
                     <>
                       <Button variant="ghost" small onClick={() => {
-                        void navigator.clipboard.writeText(invite.acceptUrl ?? `${window.location.origin}/invitations/${invite.id}`);
+                        void navigator.clipboard.writeText(invitationAcceptUrl(invite));
                         app.toast("Invitation link copied");
                       }}>Copy link</Button>
                       <Button variant="ghost" small onClick={() => {
@@ -533,7 +547,7 @@ function CreateInvitationForm() {
               return;
             }
             void membershipRepository.invite(app.activeSpace.id, { inviteeEmail: email.trim(), role }).then((invite) => {
-              const url = invite.acceptUrl ?? `${window.location.origin}/invitations/${invite.id}`;
+              const url = invitationAcceptUrl(invite);
               setLink(url);
               void navigator.clipboard.writeText(url).catch(() => undefined);
               app.toast("Invitation created", "Link copied. Share it with the person you invited.");

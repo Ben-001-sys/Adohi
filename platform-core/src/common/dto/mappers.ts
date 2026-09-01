@@ -5,6 +5,7 @@ import type { BrandEntity } from "../../brands/persistence/brand.entity";
 import type { ConfigurationEntity } from "../../configuration/persistence/configuration.entity";
 import type { EntitlementEntity } from "../../entitlements/persistence/entitlement.entity";
 import type { Principal } from "../../identity/domain/principal";
+import { frontendPublicBaseUrl } from "../../identity/frontend-return";
 import type { InvitationEntity } from "../../memberships/persistence/invitation.entity";
 import type { MembershipEntity } from "../../memberships/persistence/membership.entity";
 import type { RoleBindingEntity } from "../../memberships/persistence/role-binding.entity";
@@ -79,7 +80,7 @@ export function mapMembership(membership: MembershipEntity) {
 }
 
 export function mapInvitation(invitation: InvitationEntity, options?: { includeEmail?: boolean }) {
-  const frontend = (process.env.FRONTEND_PUBLIC_URL ?? "http://127.0.0.1:3010").replace(/\/$/, "");
+  const frontend = frontendPublicBaseUrl();
   return {
     id: invitation.id,
     spaceId: invitation.spaceId,
