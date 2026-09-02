@@ -14,6 +14,7 @@ import { InvitationEntity } from "../../memberships/persistence/invitation.entit
 import { MembershipEntity } from "../../memberships/persistence/membership.entity";
 import { RoleBindingEntity } from "../../memberships/persistence/role-binding.entity";
 import { SpaceFollowEntity } from "../../memberships/persistence/space-follow.entity";
+import { RelationshipEntity } from "../../relationships/persistence/relationship.entity";
 import { SpaceEntity } from "../../spaces/persistence/space.entity";
 import { TOOL_ENTITIES } from "../../tools/tools.entities";
 import { COMMERCE_ENTITIES } from "../../commerce/commerce.entities";
@@ -31,6 +32,7 @@ export const ENTITIES = [
   SpaceFollowEntity,
   InvitationEntity,
   RoleBindingEntity,
+  RelationshipEntity,
   CapabilityEntity,
   EntitlementEntity,
   ConfigurationEntity,

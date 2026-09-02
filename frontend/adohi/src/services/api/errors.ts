@@ -63,3 +63,7 @@ export function userMessage(status: number, code?: string, serverMessage?: strin
 export function isUnauthorized(error: unknown): boolean {
   return error instanceof AdohiApiError && error.status === 401;
 }
+
+export function isInvalidSpaceContext(error: unknown): boolean {
+  return error instanceof AdohiApiError && (error.code === "INVALID_CONTEXT" || (error.status === 403 && error.code === "FORBIDDEN"));
+}

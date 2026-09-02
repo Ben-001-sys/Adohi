@@ -84,6 +84,7 @@ export class KeycloakOidcClient implements OidcAuthorizationClient {
         subject: claims.subject,
         email: claims.email,
         name: claims.name,
+        username: claims.username,
       };
     } catch (error) {
       if (error instanceof Error && error.name === "AppException") {

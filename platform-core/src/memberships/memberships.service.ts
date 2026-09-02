@@ -12,6 +12,13 @@ import type { Principal } from "../identity/domain/principal";
 import { IdentityService } from "../identity/identity.service";
 import { nextInvitationStatus } from "./invitation.rules";
 import { activateMembership, removeMembership, suspendMembership } from "./membership.rules";
+import {
+  assertCanAssignRole,
+  assertCanRemoveMembership,
+  assertCanRemoveRole,
+  assertCanTransferOwnership,
+  orderedRoles,
+} from "./role.rules";
 import { InvitationEntity } from "./persistence/invitation.entity";
 import { MembershipEntity } from "./persistence/membership.entity";
 import { RoleBindingEntity } from "./persistence/role-binding.entity";
@@ -38,8 +45,74 @@ export class MembershipsService {
     });
   }
 
+  async findForPrincipalSpace(principalId: string, spaceId: string): Promise<MembershipEntity | null> {
+    return this.memberships.findOne({ where: { principalId, spaceId } });
+  }
+
+  async listForPrincipal(principalId: string): Promise<MembershipEntity[]> {
+    return this.memberships.find({ where: { principalId }, order: { updatedAt: "DESC" } });
+  }
+
+  async listFollowingIds(principalId: string): Promise<string[]> {
+    const rows = await this.follows.find({ where: { principalId } });
+    return rows.map((row) => row.spaceId);
+  }
+
+  async findPendingInvitationByPrincipal(principalId: string, spaceId: string): Promise<InvitationEntity | null> {
+    return this.invitations.findOne({
+      where: { spaceId, inviteePrincipalId: principalId, status: InvitationStatus.PENDING },
+    });
+  }
+
+  async listPendingInvitationsForPrincipal(principalId: string): Promise<InvitationEntity[]> {
+    return this.invitations.find({
+      where: { inviteePrincipalId: principalId, status: InvitationStatus.PENDING },
+      order: { createdAt: "DESC" },
+    });
+  }
+
   async listMembers(spaceId: string): Promise<MembershipEntity[]> {
-    return this.memberships.find({ where: { spaceId } });
+    return this.memberships.find({ where: { spaceId }, order: { createdAt: "ASC" } });
+  }
+
+  async listMemberPeople(spaceId: string) {
+    const members = await this.listMembers(spaceId);
+    const people = await this.identity.publicPeople(members.map((row) => row.principalId));
+    const roleRows = await this.roles.find({ where: { spaceId } });
+    const rolesByPrincipal = new Map<string, PlatformRole[]>();
+    for (const row of roleRows) {
+      const current = rolesByPrincipal.get(row.principalId) ?? [];
+      current.push(row.role);
+      rolesByPrincipal.set(row.principalId, current);
+    }
+    return members.map((row) => {
+      const roles = orderedRoles(rolesByPrincipal.get(row.principalId) ?? []);
+      return {
+        id: row.id,
+        principalId: row.principalId,
+        spaceId: row.spaceId,
+        status: row.status,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+        username: people.get(row.principalId)?.username ?? row.principalId.slice(0, 8),
+        displayName: people.get(row.principalId)?.displayName ?? row.principalId.slice(0, 8),
+        roles,
+        role: roles[0] ?? null,
+      };
+    });
+  }
+
+  async listFollowerPeople(spaceId: string) {
+    const rows = await this.follows.find({ where: { spaceId }, order: { createdAt: "DESC" } });
+    const people = await this.identity.publicPeople(rows.map((row) => row.principalId));
+    return rows.map((row) => ({
+      id: row.id,
+      principalId: row.principalId,
+      spaceId: row.spaceId,
+      createdAt: row.createdAt.toISOString(),
+      username: people.get(row.principalId)?.username ?? row.principalId.slice(0, 8),
+      displayName: people.get(row.principalId)?.displayName ?? row.principalId.slice(0, 8),
+    }));
   }
 
   async listRoleBindings(spaceId: string): Promise<RoleBindingEntity[]> {
@@ -63,7 +136,7 @@ export class MembershipsService {
     }
     const actorRoles = ctx.roles.length ? ctx.roles : await this.rolesFor(actor.id, spaceId);
     const intended = input.role ?? PlatformRole.MEMBER;
-    this.assertInvitableRole(actorRoles, intended);
+    assertCanAssignRole(actorRoles, intended);
     const email = input.inviteeEmail?.trim().toLowerCase();
     const invitee = input.inviteePrincipalId
       ? await this.identity.requireById(input.inviteePrincipalId)
@@ -257,6 +330,11 @@ export class MembershipsService {
     if (ctx.space?.id !== spaceId) {
       throw forbidden();
     }
+    if (!ctx.capabilities.includes(CapabilityKey.SPACE_MEMBERS_MANAGE)) {
+      throw forbidden();
+    }
+    const actorRoles = ctx.roles.length ? ctx.roles : await this.rolesFor(actor.id, spaceId);
+    assertCanAssignRole(actorRoles, input.role);
     const membership = await this.findActive(input.principalId, spaceId);
     if (!membership) {
       throw invalidState("Principal is not an active member of this space");
@@ -306,6 +384,8 @@ export class MembershipsService {
     if (!ctx.capabilities.includes(CapabilityKey.SPACE_MEMBERS_MANAGE)) {
       throw forbidden();
     }
+    const actorRoles = ctx.roles.length ? ctx.roles : await this.rolesFor(actor.id, binding.spaceId);
+    assertCanRemoveRole(actorRoles, binding.role);
     if (binding.role === PlatformRole.OWNER) {
       await this.assertNotLastOwner(binding.spaceId, binding.principalId);
     }
@@ -374,6 +454,9 @@ export class MembershipsService {
     if (!isSelfLeave && !ctx.capabilities.includes(CapabilityKey.SPACE_MEMBERS_MANAGE)) {
       throw forbidden();
     }
+    const actorRoles = ctx.roles.length ? ctx.roles : await this.rolesFor(actor.id, membership.spaceId);
+    const targetRoles = await this.rolesFor(membership.principalId, membership.spaceId);
+    assertCanRemoveMembership(actorRoles, targetRoles, isSelfLeave);
     await this.assertNotLastOwner(membership.spaceId, membership.principalId);
     membership.status =
       action === "suspend"
@@ -381,6 +464,12 @@ export class MembershipsService {
         : removeMembership(membership.status);
     return this.dataSource.transaction(async (manager) => {
       const saved = await manager.save(membership);
+      if (action === "remove") {
+        await manager.delete(RoleBindingEntity, {
+          principalId: membership.principalId,
+          spaceId: membership.spaceId,
+        });
+      }
       await this.audit.record(manager, {
         actorPrincipalId: actor.id,
         action: action === "suspend" ? "membership.suspended" : "membership.removed",
@@ -391,6 +480,72 @@ export class MembershipsService {
         metadata: { principalId: saved.principalId },
       });
       return saved;
+    });
+  }
+
+  async transferOwnership(
+    actor: Principal,
+    ctx: AuthorizationContext,
+    spaceId: string,
+    targetPrincipalId: string,
+    correlationId: string,
+  ): Promise<{ ok: true; ownerPrincipalId: string }> {
+    if (ctx.space?.id !== spaceId) {
+      throw forbidden();
+    }
+    const actorRoles = ctx.roles.length ? ctx.roles : await this.rolesFor(actor.id, spaceId);
+    assertCanTransferOwnership(actorRoles);
+    if (targetPrincipalId === actor.id) {
+      return { ok: true, ownerPrincipalId: actor.id };
+    }
+    const target = await this.findActive(targetPrincipalId, spaceId);
+    if (!target) {
+      throw invalidState("The new owner must be an active member of this Space");
+    }
+    return this.dataSource.transaction(async (manager) => {
+      const existing = await manager.findOne(RoleBindingEntity, {
+        where: { principalId: targetPrincipalId, spaceId, role: PlatformRole.OWNER },
+      });
+      if (!existing) {
+        await manager.save(
+          manager.create(RoleBindingEntity, {
+            id: generateId(),
+            principalId: targetPrincipalId,
+            spaceId,
+            role: PlatformRole.OWNER,
+            scope: null,
+          }),
+        );
+      }
+      await manager.delete(RoleBindingEntity, {
+        principalId: actor.id,
+        spaceId,
+        role: PlatformRole.OWNER,
+      });
+      const admin = await manager.findOne(RoleBindingEntity, {
+        where: { principalId: actor.id, spaceId, role: PlatformRole.ADMIN },
+      });
+      if (!admin) {
+        await manager.save(
+          manager.create(RoleBindingEntity, {
+            id: generateId(),
+            principalId: actor.id,
+            spaceId,
+            role: PlatformRole.ADMIN,
+            scope: null,
+          }),
+        );
+      }
+      await this.audit.record(manager, {
+        actorPrincipalId: actor.id,
+        action: "ownership.transferred",
+        targetType: "Space",
+        targetId: spaceId,
+        context: { spaceId, accountId: ctx.account?.id },
+        correlationId,
+        metadata: { previousOwnerPrincipalId: actor.id, ownerPrincipalId: targetPrincipalId },
+      });
+      return { ok: true as const, ownerPrincipalId: targetPrincipalId };
     });
   }
 
@@ -461,34 +616,77 @@ export class MembershipsService {
     if (existing) {
       return existing;
     }
-    return this.dataSource.transaction(async (manager) => {
-      const follow = await manager.save(
-        manager.create(SpaceFollowEntity, {
-          id: generateId(),
-          principalId: actor.id,
-          spaceId: space.id,
-        }),
-      );
-      await this.audit.record(manager, {
-        actorPrincipalId: actor.id,
-        action: "space.followed",
-        targetType: "SpaceFollow",
-        targetId: follow.id,
-        context: { spaceId: space.id },
-        correlationId,
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const follow = await manager.save(
+          manager.create(SpaceFollowEntity, {
+            id: generateId(),
+            principalId: actor.id,
+            spaceId: space.id,
+          }),
+        );
+        await this.audit.record(manager, {
+          actorPrincipalId: actor.id,
+          action: "space.followed",
+          targetType: "SpaceFollow",
+          targetId: follow.id,
+          context: { spaceId: space.id },
+          correlationId,
+        });
+        return follow;
       });
-      return follow;
-    });
+    } catch (error) {
+      if (error instanceof QueryFailedError) {
+        const raced = await this.follows.findOne({ where: { principalId: actor.id, spaceId: space.id } });
+        if (raced) {
+          return raced;
+        }
+      }
+      throw error;
+    }
   }
 
   async join(actor: Principal, spaceId: string, correlationId: string): Promise<MembershipEntity> {
     const space = await this.requireFollowableSpace(spaceId);
     const visibility = await this.configuration.spaceVisibility(space.id);
     const joinPolicy = await this.configuration.spaceJoinPolicy(space.id);
-    if (visibility === "private" || joinPolicy !== "anyone") {
+    if (visibility === "private" || (joinPolicy !== "anyone" && joinPolicy !== "approval_required")) {
       throw invalidState("This Space is invite only");
     }
+    const existing = await this.findForPrincipalSpace(actor.id, space.id);
+    if (existing?.status === MembershipStatus.ACTIVE) {
+      throw conflict("This person is already a member of this Space");
+    }
+    if (joinPolicy === "approval_required") {
+      if (existing?.status === MembershipStatus.PENDING) {
+        return existing;
+      }
+      return this.createPendingMembership(actor, space.id, correlationId);
+    }
     return this.activateMembershipWithRole(actor, space.id, PlatformRole.MEMBER, correlationId, "space.joined");
+  }
+
+  async approve(
+    actor: Principal,
+    ctx: AuthorizationContext,
+    membershipId: string,
+    correlationId: string,
+  ): Promise<MembershipEntity> {
+    const membership = await this.memberships.findOne({ where: { id: membershipId } });
+    if (!membership) {
+      throw notFound("Membership");
+    }
+    if (ctx.space?.id !== membership.spaceId) {
+      throw forbidden();
+    }
+    if (!ctx.capabilities.includes(CapabilityKey.SPACE_MEMBERS_MANAGE)) {
+      throw forbidden();
+    }
+    if (membership.status !== MembershipStatus.PENDING) {
+      throw invalidState("Only a pending join request can be approved");
+    }
+    const principal = await this.identity.requireById(membership.principalId);
+    return this.activateMembershipWithRole(principal, membership.spaceId, PlatformRole.MEMBER, correlationId, "space.joined");
   }
 
   async unfollow(actor: Principal, spaceId: string, correlationId: string): Promise<{ ok: true }> {
@@ -593,15 +791,6 @@ export class MembershipsService {
     }
   }
 
-  private assertInvitableRole(actorRoles: PlatformRole[], intended: PlatformRole): void {
-    if (intended === PlatformRole.OWNER) {
-      throw forbidden("Invitations cannot grant owner");
-    }
-    if (intended === PlatformRole.ADMIN && !actorRoles.includes(PlatformRole.OWNER)) {
-      throw forbidden("Only an owner can invite an admin");
-    }
-  }
-
   private async requireFollowableSpace(spaceId: string): Promise<SpaceEntity> {
     const space = await this.spaces.findOne({ where: { id: spaceId } });
     if (!space) {
@@ -614,6 +803,39 @@ export class MembershipsService {
       throw invalidState("This Space is not available");
     }
     return space;
+  }
+
+  private async createPendingMembership(
+    actor: Principal,
+    spaceId: string,
+    correlationId: string,
+  ): Promise<MembershipEntity> {
+    return this.dataSource.transaction(async (manager) => {
+      let membership = await manager.findOne(MembershipEntity, { where: { principalId: actor.id, spaceId } });
+      if (membership) {
+        membership.status = MembershipStatus.PENDING;
+        membership = await manager.save(membership);
+      } else {
+        membership = await manager.save(
+          manager.create(MembershipEntity, {
+            id: generateId(),
+            principalId: actor.id,
+            spaceId,
+            status: MembershipStatus.PENDING,
+          }),
+        );
+      }
+      await manager.delete(RoleBindingEntity, { principalId: actor.id, spaceId });
+      await this.audit.record(manager, {
+        actorPrincipalId: actor.id,
+        action: "space.join_requested",
+        targetType: "Membership",
+        targetId: membership.id,
+        context: { spaceId },
+        correlationId,
+      });
+      return membership;
+    });
   }
 
   private async activateMembershipWithRole(

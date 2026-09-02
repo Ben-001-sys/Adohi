@@ -131,7 +131,7 @@ describe("API security", () => {
     expect(switched.body.error).not.toHaveProperty("stack");
   });
 
-  it("rejects a second accept and an expired invitation", async () => {
+  it("accepts an invitation once and treats a retry as the same membership", async () => {
     const owner = await provision("owner-invite");
     const invitee = await provision("invitee");
     const invitation = await request(app.getHttpServer())
@@ -140,15 +140,15 @@ describe("API security", () => {
       .set("X-Adohi-Space-Id", owner.activeContext.space.id)
       .send({ inviteePrincipalId: invitee.principal.id, expiresInHours: 1 })
       .expect(201);
-    await request(app.getHttpServer())
+    const first = await request(app.getHttpServer())
       .post(`/api/v1/invitations/${invitation.body.id}/accept`)
       .set(subjectHeader("invitee"))
       .expect(201);
     const second = await request(app.getHttpServer())
       .post(`/api/v1/invitations/${invitation.body.id}/accept`)
       .set(subjectHeader("invitee"))
-      .expect(409);
-    expect(second.body.error.code).toBe("INVALID_STATE");
+      .expect(201);
+    expect(second.body.id).toBe(first.body.id);
 
     const expiredInvite = await request(app.getHttpServer())
       .post(`/api/v1/spaces/${owner.activeContext.space.id}/invitations`)

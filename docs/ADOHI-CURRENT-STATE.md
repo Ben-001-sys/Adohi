@@ -795,7 +795,7 @@ Vendure sample Dockerfile/compose under vendure/apps/server is scaffold, not Ado
 | Core rules/PDP | Unit (Jest) | `platform-core/test/unit/*.spec.ts` | capabilities, invitations, OIDC claims, content in-memory, Vendure slug | ✅ |
 | Core DB provision | Integration | `test/integration/foundation.int.spec.ts`, `identity-mapping.int.spec.ts` | provision, identity races | ✅ needs Postgres |
 | Payload adapter | Integration opt-in | `payload-adapter.opt-in.spec.ts` | live Payload | ⚠️ env gated |
-| Core HTTP | API | `test/api/auth-session`, `security`, `tools-and-content`, `commerce`, `spaces-and-invitations`, `demo-alice-bob-sarah` | sessions, isolation, tools, public Spaces, invitations, webhook HMAC | ✅ in-memory commerce |
+| Core HTTP | API | `test/api/auth-session`, `security`, `tools-and-content`, `commerce`, `spaces-and-invitations`, `space-authorization`, `relationships`, `demo-alice-bob-sarah` | sessions, isolation, tools, public Spaces, invitations, role/removal, relationships, webhook HMAC | ✅ in-memory commerce |
 | Adohi UI | Playwright | `frontend/adohi/e2e/journeys/*`, `e2e/visual/*` | nav, auth/tools, live commerce, screenshots | ⚠️ visual defaults **fixtures** |
 | Payload | Vitest + Playwright | `payload/tests/int`, `tests/e2e` | articles/scopes; template frontend | ⚠️ ecommerce template too |
 | Vendure server | — | none in-repo | bridge untested in vendure/ | 📋 gap |
@@ -1023,11 +1023,15 @@ Do not confuse with vendure Keycloak plugin or payload/src/endpoints/auth/keyclo
 If you need to change authorization / roles:
 Start here:
 - platform-core/src/authorization/capability-map.ts
+- platform-core/src/memberships/role.rules.ts
 - platform-core/src/authorization/capability.guard.ts
 - platform-core/src/authorization/in-process.policy.ts
 Then inspect:
 - platform-core/src/spaces/context.service.ts
 - platform-core/src/memberships/memberships.service.ts
+- platform-core/src/relationships/relationships.service.ts
+- docs/adohi/space-authorization.md
+- docs/RELATIONSHIPS.md
 
 If you need to change Spaces / tenancy:
 Start here:

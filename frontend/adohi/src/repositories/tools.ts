@@ -23,6 +23,9 @@ import type {
   SpaceResponse,
   PublicSpaceProfile,
   InvitationResponse,
+  MembershipResponse,
+  RelationshipFact,
+  SpaceFollower,
   TaskResponse,
   TodayResponse,
 } from "@/services/api/types";
@@ -45,6 +48,11 @@ export const collectionRepository = {
     api.post<CollectionMemberResponse>(`/collections/${id}/members`, { memberType, memberId }, spaceId),
   removeMember: (id: string, memberId: string, spaceId: string) =>
     api.delete<{ removed: true }>(`/collections/${id}/members/${memberId}`, spaceId),
+  grantCollaborator: (id: string, principalId: string, spaceId: string) =>
+    api.post(`/collections/${id}/collaborators`, { principalId }, spaceId),
+  revokeCollaborator: (id: string, principalId: string, spaceId: string) =>
+    api.delete(`/collections/${id}/collaborators/${principalId}`, spaceId),
+  collaborations: () => api.get("/me/collaborations"),
 };
 
 export const listRepository = {
@@ -153,7 +161,10 @@ export const spaceRepository = {
   list: () => api.get<{ spaces: SpaceResponse[] }>("/spaces"),
   directory: () => api.get<{ spaces: SpaceResponse[] }>("/spaces/directory"),
   profile: (idOrSlug: string) => api.get<PublicSpaceProfile>(`/spaces/${idOrSlug}/profile`),
+  followers: (idOrSlug: string) => api.get<{ followers: SpaceFollower[] }>(`/spaces/${idOrSlug}/followers`),
   following: () => api.get<{ spaces: SpaceResponse[] }>("/me/following"),
+  update: (id: string, body: { name?: string; status?: string }, spaceId: string) =>
+    api.patch<SpaceResponse>(`/spaces/${id}`, body, spaceId),
 };
 
 export const configurationRepository = {
@@ -167,7 +178,7 @@ export const configurationRepository = {
 };
 
 export const membershipRepository = {
-  list: (spaceId: string) => api.get<{ members: Array<{ id: string; principalId: string; spaceId: string; status: string }> }>(`/spaces/${spaceId}/members`, spaceId),
+  list: (spaceId: string) => api.get<{ members: MembershipResponse[] }>(`/spaces/${spaceId}/members`, spaceId),
   invite: (spaceId: string, body: { inviteeEmail?: string; inviteePrincipalId?: string; role?: string }) =>
     api.post<InvitationResponse>(`/spaces/${spaceId}/invitations`, body, spaceId),
   listInvitations: (spaceId: string) => api.get<{ invitations: InvitationResponse[] }>(`/spaces/${spaceId}/invitations`, spaceId),
@@ -178,8 +189,17 @@ export const membershipRepository = {
   cancel: (id: string) => api.post(`/invitations/${id}/cancel`, {}),
   resend: (id: string) => api.post<InvitationResponse>(`/invitations/${id}/resend`, {}),
   follow: (spaceId: string) => api.post(`/spaces/${spaceId}/follow`, {}),
-  join: (spaceId: string) => api.post(`/spaces/${spaceId}/join`, {}),
+  join: (spaceId: string) => api.post<MembershipResponse>(`/spaces/${spaceId}/join`, {}),
   unfollow: (spaceId: string) => api.post(`/spaces/${spaceId}/unfollow`, {}),
   leave: (spaceId: string) => api.post(`/spaces/${spaceId}/leave`, {}, spaceId),
   remove: (membershipId: string, spaceId: string) => api.post(`/memberships/${membershipId}/remove`, {}, spaceId),
+  approve: (membershipId: string, spaceId: string) =>
+    api.post<MembershipResponse>(`/memberships/${membershipId}/approve`, {}, spaceId),
+  relationship: (spaceId: string) =>
+    api.get<{ targetId: string; relationship: string; relationships: RelationshipFact[] }>(`/spaces/${spaceId}/relationship`),
+  relationships: () => api.get<{ relationships: RelationshipFact[] }>("/me/relationships"),
+  transferOwnership: (spaceId: string, principalId: string) =>
+    api.post<{ ok: true; ownerPrincipalId: string }>(`/spaces/${spaceId}/ownership`, { principalId }, spaceId),
+  assignRole: (spaceId: string, principalId: string, role: string) =>
+    api.post(`/spaces/${spaceId}/role-bindings`, { principalId, role }, spaceId),
 };

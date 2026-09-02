@@ -19,6 +19,7 @@ const personalMobile: MobileNavItem[] = [
 ];
 
 const personalCreate: CreateChoice[] = [
+  { icon: "document", kind: "Content", slug: "content", description: "Write a page or article" },
   { icon: "collections", kind: "Collection", slug: "collection", description: "Save things around a purpose" },
   { icon: "list", kind: "List", slug: "list", description: "Simple or collaborative list" },
   { icon: "note", kind: "Note", slug: "note", description: "Capture an idea" },

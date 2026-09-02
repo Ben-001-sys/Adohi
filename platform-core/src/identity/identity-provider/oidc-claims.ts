@@ -9,6 +9,7 @@ export type OidcClaimPayload = {
   nonce?: unknown;
   email?: unknown;
   name?: unknown;
+  preferred_username?: unknown;
 };
 
 export type OidcClaimExpectations = {
@@ -23,6 +24,7 @@ export type MappedOidcClaims = {
   subject: string;
   email?: string;
   name?: string;
+  username?: string;
 };
 
 function audienceList(aud: unknown): string[] {
@@ -69,5 +71,6 @@ export function mapVerifiedOidcClaims(
     subject,
     email: asOptionalString(payload.email),
     name: asOptionalString(payload.name),
+    username: asOptionalString(payload.preferred_username),
   };
 }

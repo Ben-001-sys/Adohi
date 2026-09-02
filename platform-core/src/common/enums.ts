@@ -143,3 +143,42 @@ export const ALL_CAPABILITIES = Object.values(CapabilityKey);
 
 export const DEFAULT_BRAND_SLUG = "adohi";
 export const DEFAULT_BRAND_NAME = "Adohi";
+
+export enum RelationshipActorType {
+  PRINCIPAL = "PRINCIPAL",
+  SPACE = "SPACE",
+  ACCOUNT = "ACCOUNT",
+}
+
+export enum RelationshipTargetType {
+  SPACE = "SPACE",
+  PRINCIPAL = "PRINCIPAL",
+  OBJECT = "OBJECT",
+  ACCOUNT = "ACCOUNT",
+}
+
+/** Persisted in `relationships`. FOLLOW / MEMBERSHIP / INVITATION stay on specialized tables. */
+export enum StoredRelationshipType {
+  COLLABORATOR = "COLLABORATOR",
+  CUSTOMER = "CUSTOMER",
+  SUBSCRIBER = "SUBSCRIBER",
+}
+
+export enum RelationshipState {
+  ACTIVE = "ACTIVE",
+  PENDING = "PENDING",
+  PAUSED = "PAUSED",
+  REVOKED = "REVOKED",
+  ENDED = "ENDED",
+  EXPIRED = "EXPIRED",
+}
+
+export enum RelationshipSource {
+  DIRECT = "DIRECT",
+  INVITATION = "INVITATION",
+  PURCHASE = "PURCHASE",
+  SYSTEM = "SYSTEM",
+  ADMIN = "ADMIN",
+}
+
+export type SpaceJoinPolicy = "invite_only" | "anyone" | "approval_required";

@@ -81,6 +81,8 @@ Invalid or missing `state` fails safely (no session). Disabled Principal is trea
 | GET | `/api/v1/me` | Current Principal |
 | GET | `/api/v1/me/context` | Current context, accessible accounts/spaces, capabilities, entitlements |
 | PUT | `/api/v1/me/context` | Switch Space (`{ "spaceId" }`) |
+| GET | `/api/v1/me/following` | Spaces the Principal follows |
+| GET | `/api/v1/me/relationships` | Projected relationship facts (follow, membership, invitation, collaborator, customer, subscriber) |
 
 `GET /api/v1/me/context` conceptual shape:
 
@@ -150,19 +152,28 @@ Creating a Space also creates the owner Membership and `OWNER` RoleBinding. Publ
 | POST | `/api/v1/memberships/:id/remove` | `space.members.manage` |
 | POST | `/api/v1/spaces/:id/follow` | authenticated |
 | POST | `/api/v1/spaces/:id/unfollow` | authenticated |
-| POST | `/api/v1/spaces/:id/join` | authenticated — requires `visibility !== private` and `join_policy=anyone` |
+| POST | `/api/v1/spaces/:id/join` | authenticated — `anyone` or `approval_required` |
 | POST | `/api/v1/spaces/:id/leave` | authenticated member (not last owner) |
+| POST | `/api/v1/spaces/:id/subscribe` | authenticated — public/unlisted non-personal Space |
+| POST | `/api/v1/spaces/:id/unsubscribe` | authenticated, idempotent |
+| GET | `/api/v1/spaces/:id/relationship` | authenticated — projected facts; does not require membership |
+| POST | `/api/v1/memberships/:id/approve` | `space.members.manage` — pending join only |
 | GET | `/api/v1/me/following` | authenticated |
+| GET | `/api/v1/me/collaborations` | authenticated |
+| POST | `/api/v1/collections/:id/collaborators` | `tools.manage` in the collection's Space |
 
-Inviting an active member returns `CONFLICT`. Accepting when already a member returns the existing membership. Follow is not membership. Public invitation GET never returns the invitation token.
+Follow is not membership. `approval_required` creates a PENDING membership with no role until approved. Relationships are documented in `docs/RELATIONSHIPS.md`.
 
 ## Roles
 
 | Method | Path | Capability |
 | --- | --- | --- |
 | GET | `/api/v1/spaces/:id/role-bindings` | `space.members.view` |
-| POST | `/api/v1/spaces/:id/role-bindings` | `space.members.manage` |
-| DELETE | `/api/v1/role-bindings/:id` | `space.members.manage` |
+| POST | `/api/v1/spaces/:id/role-bindings` | `space.members.manage` — ADMIN may grant MEMBER only; OWNER may grant ADMIN; OWNER cannot be assigned (use transfer) |
+| POST | `/api/v1/spaces/:id/ownership` | OWNER — transfer ownership; previous owner becomes ADMIN |
+| DELETE | `/api/v1/role-bindings/:id` | `space.members.manage` — ADMIN cannot remove OWNER or ADMIN roles |
+
+`GET /api/v1/me/context` includes `relationship` (`OWNER` \| `ADMIN` \| `MEMBER` \| …) and ordered `roles`. Removing a membership sets status `REMOVED`, deletes that principal's role bindings in the Space, and does not delete follows, the Principal, or other Spaces. A later request with `X-Adohi-Space-Id` of the removed Space is `403 INVALID_CONTEXT`. Public profile remains available if the Space is public.
 
 ## Capabilities and entitlements
 

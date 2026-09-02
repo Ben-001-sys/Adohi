@@ -28,7 +28,7 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <article
-      className="card interactive"
+      className="card interactive saved-product-card"
       role="link"
       tabIndex={0}
       onClick={openProduct}

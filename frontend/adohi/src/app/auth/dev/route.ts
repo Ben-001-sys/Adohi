@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { APP_SESSION_COOKIE, allowDevAuth } from "@/config/runtime";
 import { coreBaseUrl, extractCoreSessionCookie, frontendPublicUrl } from "@/services/api/server";
-import { safeNextPath } from "@/services/identity/continue";
+import { postAuthPath, sanitizeContinuePath } from "@/services/identity/continue";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,8 @@ export async function POST(request: NextRequest) {
   if (!parsed) {
     return NextResponse.json({ error: { code: "UNAUTHENTICATED", message: "Sign-in could not be completed", details: {} } }, { status: 401 });
   }
-  const next = safeNextPath(body.next);
+  const payload = (await upstream.json().catch(() => ({}))) as { firstRun?: boolean };
+  const next = postAuthPath(sanitizeContinuePath(body.next), payload.firstRun === true);
   const response = NextResponse.json({ ok: true, next });
   response.cookies.set({
     name: APP_SESSION_COOKIE,

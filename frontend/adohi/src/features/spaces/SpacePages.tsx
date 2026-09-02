@@ -4,16 +4,32 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ContentRenderer } from "@/components/content/BlockRenderer";
-import { PageHeader, PolicyNote, SectionHead } from "@/components/patterns";
+import { PageHeader, PolicyNote, SectionHead, ObjectRow } from "@/components/patterns";
 import { Button, Chip, EmptyState, Progress, Tabs } from "@/components/primitives";
 import { ProductCard } from "@/components/objects/ProductCard";
 import { useApp } from "@/context/AppProvider";
 import { membershipRepository, shareRepository, spaceRepository } from "@/repositories/tools";
-import type { PublicSpaceProfile } from "@/services/api/types";
+import type { PublicSpaceProfile, RelationshipFact, SpaceFollower } from "@/services/api/types";
 import { AdohiApiError } from "@/services/api/errors";
 import { mediaFileUrl } from "@/lib/media";
 import { SpaceVisibilitySettings } from "./SpaceVisibilitySettings";
 import { EVENT, PRODUCTS, PROVIDER_MATCHES, REQUEST } from "@/fixtures/ama";
+
+function relationshipLabels(facts: RelationshipFact[] | undefined): string[] {
+  const labels: string[] = [];
+  for (const fact of facts ?? []) {
+    if (fact.type === "FOLLOW" && fact.state === "ACTIVE") labels.push("Following");
+    if (fact.type === "MEMBERSHIP" && fact.state === "ACTIVE") {
+      labels.push(fact.role === "OWNER" ? "Owner" : fact.role === "ADMIN" ? "Administrator" : "Member");
+    }
+    if (fact.type === "MEMBERSHIP" && fact.state === "PENDING") labels.push("Pending member");
+    if (fact.type === "INVITATION" && fact.state === "PENDING") labels.push("Invited");
+    if (fact.type === "CUSTOMER" && fact.state === "ACTIVE") labels.push("Customer");
+    if (fact.type === "SUBSCRIBER" && fact.state === "ACTIVE") labels.push("Subscriber");
+    if (fact.type === "COLLABORATOR" && fact.state === "ACTIVE") labels.push("Collaborator");
+  }
+  return [...new Set(labels)];
+}
 
 function initials(name: string) {
   return name
@@ -40,6 +56,7 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState("About");
   const [busy, setBusy] = useState(false);
+  const [followers, setFollowers] = useState<SpaceFollower[] | null>(null);
   const inflight = useRef(false);
   const intentDone = useRef(false);
 
@@ -49,6 +66,7 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
       .then((next) => {
         setProfile(next);
         setError(null);
+        setFollowers(null);
       })
       .catch((caught) => {
         setError(profileErrorMessage(caught));
@@ -59,9 +77,25 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
     load();
   }, [load]);
 
-  async function requireAuth(next: string) {
+  useEffect(() => {
+    if (!profile || tab !== "Followers" || profile.visibility === "private") return;
+    let cancelled = false;
+    void spaceRepository
+      .followers(profile.space.slug)
+      .then((body) => {
+        if (!cancelled) setFollowers(body.followers);
+      })
+      .catch(() => {
+        if (!cancelled) setFollowers([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [profile, tab]);
+
+  async function requireAuth(next: string, intent?: "follow" | "join") {
     if (!app.authenticated) {
-      app.signIn(next);
+      app.signIn(next, intent);
       return false;
     }
     return true;
@@ -70,7 +104,7 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
   async function onFollow() {
     if (!profile || inflight.current) return;
     inflight.current = true;
-    if (!(await requireAuth(`/space/${profile.space.slug}?intent=follow`))) {
+    if (!(await requireAuth(`/space/${profile.space.slug}`, "follow"))) {
       inflight.current = false;
       return;
     }
@@ -85,7 +119,7 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
         app.toast("Unfollowed");
       } else {
         await membershipRepository.follow(profile.space.id);
-        app.toast("Following");
+        app.toast(`You're now following ${profile.space.name}`);
       }
       load();
     } catch (caught) {
@@ -98,11 +132,17 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
 
   async function onJoin() {
     if (!profile) return;
-    if (!(await requireAuth(`/space/${profile.space.slug}?intent=join`))) return;
+    if (!(await requireAuth(`/space/${profile.space.slug}`, "join"))) return;
     setBusy(true);
     try {
-      await membershipRepository.join(profile.space.id);
-      app.toast("You're a member");
+      const membership = await membershipRepository.join(profile.space.id);
+      if (membership.status === "PENDING") {
+        app.toast("Join request sent");
+        load();
+        setBusy(false);
+        return;
+      }
+      app.toast(`You're now a member of ${profile.space.name}`);
       app.switchSpace(profile.space.id);
     } catch (caught) {
       app.toast("Couldn't join", caught instanceof Error ? caught.message : undefined);
@@ -147,7 +187,7 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
     router.replace(`/space/${profile.space.slug}`);
     if (intent === "follow" && !profile.following) {
       void onFollow();
-    } else if (intent === "join" && !profile.member && (profile.canJoin ?? profile.joinPolicy === "anyone")) {
+    } else if (intent === "join" && !profile.member && (profile.canJoin || profile.canRequestJoin || profile.joinPolicy === "anyone" || profile.joinPolicy === "approval_required")) {
       void onJoin();
     }
     // Intent is consumed once after login return.
@@ -188,6 +228,7 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
   }
 
   const canJoin = (profile.canJoin ?? (profile.visibility !== "private" && profile.joinPolicy === "anyone")) && !profile.member;
+  const canRequestJoin = Boolean(profile.canRequestJoin) && !profile.member && !profile.pendingMember;
   const inviteOnly = profile.visibility !== "private" && profile.joinPolicy === "invite_only" && !profile.member;
   const canManage = profile.canManage && app.dataMode === "live";
   const managingHere = canManage && app.activeSpace.id === profile.space.id;
@@ -195,6 +236,7 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
     "About",
     "Content",
     ...(profile.collections?.length ? ["Collections"] : []),
+    ...(profile.visibility !== "private" && profile.space.type !== "PERSONAL" ? ["Followers"] : []),
   ];
 
   return (
@@ -218,6 +260,12 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
             ) : null}
             {canJoin ? (
               <Button disabled={busy} onClick={() => void onJoin()}>Join</Button>
+            ) : null}
+            {canRequestJoin ? (
+              <Button disabled={busy} onClick={() => void onJoin()}>Request to join</Button>
+            ) : null}
+            {profile.pendingMember ? (
+              <Button variant="secondary" disabled>Join requested</Button>
             ) : null}
             {inviteOnly && profile.pendingInvitationId ? (
               <Link href={`/invitations/${profile.pendingInvitationId}`} className="button">Accept invitation</Link>
@@ -252,8 +300,14 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
             </Chip>
           </h1>
           <p>
-            {profile.followerCount} following · {profile.memberCount} members
-            {profile.member ? " · You're a member" : profile.following ? " · You're following" : ""}
+            <button type="button" className="link-button" onClick={() => profile.visibility !== "private" && setTab("Followers")}>
+              {profile.followerCount} {profile.followerCount === 1 ? "follower" : "followers"}
+            </button>
+            {" · "}
+            {profile.memberCount} {profile.memberCount === 1 ? "member" : "members"}
+            {relationshipLabels(profile.relationships).length
+              ? ` · ${relationshipLabels(profile.relationships).join(" · ")}`
+              : profile.member ? " · You're a member" : profile.following ? " · You're following" : ""}
           </p>
         </div>
       </section>
@@ -340,6 +394,27 @@ export function PublicSpaceView({ idOrSlug }: { idOrSlug: string }) {
           )}
         </section>
       ) : null}
+      {tab === "Followers" ? (
+        <section className="section">
+          <SectionHead title="Followers" aside={<p>Following is not membership. These people keep this Space in their list.</p>} />
+          {followers === null ? (
+            <p>Loading followers…</p>
+          ) : followers.length ? (
+            <div className="card">
+              {followers.map((person) => (
+                <ObjectRow
+                  key={person.id}
+                  thumb="people"
+                  title={person.displayName}
+                  meta={person.username === person.displayName ? "Following" : `@${person.username} · Following`}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState emoji="♡" title="No followers yet" body="When someone follows this public Space, they appear here." />
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -355,6 +430,7 @@ function LiveComingLater({ kicker, title, body }: { kicker: string; title: strin
 
 export function CreatorPublicPage() {
   const app = useApp();
+  const [tab, setTab] = useState("Home");
   if (app.dataMode === "live") {
     if (app.activeSpace.id === "guest") {
       return (
@@ -366,7 +442,6 @@ export function CreatorPublicPage() {
     }
     return <PublicSpaceView idOrSlug={app.activeSpace.id} />;
   }
-  const [tab, setTab] = useState("Home");
   const products = PRODUCTS.filter((product) => product.id !== "guide");
   return (
     <div className="page">

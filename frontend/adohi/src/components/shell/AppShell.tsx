@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Toasts } from "@/components/primitives";
 import { NavIcon } from "@/components/primitives/NavIcon";
+import { FirstRunBanner } from "@/components/onboarding/FirstRunBanner";
 import { useApp } from "@/context/AppProvider";
 import { isNavActive } from "@/lib/nav";
 import { MoreNav } from "./MoreNav";
@@ -93,6 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <main id="main" className="main" tabIndex={-1}>
+        <FirstRunBanner />
         {children}
       </main>
 

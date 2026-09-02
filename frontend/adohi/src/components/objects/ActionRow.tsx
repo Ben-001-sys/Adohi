@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/primitives";
 import { NavIcon } from "@/components/primitives/NavIcon";
 import { useApp } from "@/context/AppProvider";
@@ -72,21 +72,44 @@ export function ActionRow({
 }) {
   const app = useApp();
   const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const capabilities = app.dataMode === "fixtures" ? FIXTURE_CAPABILITIES : app.capabilities;
   const actions = actionsFor({ objectType, capabilities, spaceType: app.activeSpace.type });
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [open]);
+
   if (!actions.length) return null;
   const visible = actions.slice(0, 4);
   const extra = actions.slice(4);
   return (
-    <div className="card-actions">
+    <div className="card-actions action-row" ref={menuRef}>
       {visible.map((action) => renderAction(action, objectId, objectType, app))}
       {extra.length ? (
-        <>
+        <div className="action-menu-wrap">
           <Button variant="ghost" small aria-expanded={open} aria-label="More actions" onClick={() => setOpen((current) => !current)}>
             <NavIcon glyph="more" size={16} className="i8-icon" />
           </Button>
-          {open ? extra.map((action) => renderAction(action, objectId, objectType, app)) : null}
-        </>
+          {open ? (
+            <div className="action-menu" role="menu" aria-label="More actions">
+              {extra.map((action) => (
+                <div key={action.id} className="action-menu-item" onClick={() => setOpen(false)}>
+                  {renderAction(action, objectId, objectType, app)}
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

@@ -10,6 +10,7 @@ import { ContentModule } from "../content/content.module";
 import { EntitlementsModule } from "../entitlements/entitlements.module";
 import { MembershipsModule } from "../memberships/memberships.module";
 import { MembershipEntity } from "../memberships/persistence/membership.entity";
+import { RelationshipsModule } from "../relationships/relationships.module";
 import { ToolsModule } from "../tools/tools.module";
 import { ContextService } from "./context.service";
 import { SpaceEntity } from "./persistence/space.entity";
@@ -26,6 +27,7 @@ import { SpacesService } from "./spaces.service";
     ConfigurationModule,
     ContentModule,
     ToolsModule,
+    forwardRef(() => RelationshipsModule),
     forwardRef(() => MembershipsModule),
   ],
   providers: [SpacesService, ContextService],

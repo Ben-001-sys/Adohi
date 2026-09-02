@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Post, Req } from "@nestjs/common";
 import { CapabilityKey } from "../common/enums";
 import { mapInvitation, mapMembership, mapPublicSpace, mapRoleBinding, mapSpace } from "../common/dto/mappers";
-import { AssignRoleDto, CreateInvitationDto } from "../common/dto/request.dto";
+import { AssignRoleDto, CreateInvitationDto, TransferOwnershipDto } from "../common/dto/request.dto";
 import { forbidden } from "../common/errors";
 import { Public } from "../identity/public.decorator";
 import { correlationIdOf, type AuthedRequest } from "../common/request-context";
@@ -20,7 +20,7 @@ export class MembershipsController {
   @Get("spaces/:id/members")
   async listMembers(@Req() req: AuthedRequest, @Param("id") id: string) {
     const ctx = await this.requireSpaceCapability(req, id, CapabilityKey.SPACE_MEMBERS_VIEW);
-    return { members: (await this.memberships.listMembers(ctx.space!.id)).map(mapMembership) };
+    return { members: await this.memberships.listMemberPeople(ctx.space!.id) };
   }
 
   @Post("spaces/:id/invitations")
@@ -97,6 +97,13 @@ export class MembershipsController {
     );
   }
 
+  @Post("memberships/:id/approve")
+  async approve(@Req() req: AuthedRequest, @Param("id") id: string) {
+    return mapMembership(
+      await this.memberships.approve(req.principal!, req.authz!, id, correlationIdOf(req)),
+    );
+  }
+
   @Post("memberships/:id/remove")
   async remove(@Req() req: AuthedRequest, @Param("id") id: string) {
     return mapMembership(
@@ -119,6 +126,22 @@ export class MembershipsController {
     const ctx = await this.requireSpaceCapability(req, id, CapabilityKey.SPACE_MEMBERS_MANAGE);
     return mapRoleBinding(
       await this.memberships.assignRole(req.principal!, ctx, id, body, correlationIdOf(req)),
+    );
+  }
+
+  @Post("spaces/:id/ownership")
+  async transferOwnership(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Body() body: TransferOwnershipDto,
+  ) {
+    const ctx = await this.requireSpaceCapability(req, id, CapabilityKey.SPACE_MEMBERS_MANAGE);
+    return this.memberships.transferOwnership(
+      req.principal!,
+      ctx,
+      id,
+      body.principalId,
+      correlationIdOf(req),
     );
   }
 

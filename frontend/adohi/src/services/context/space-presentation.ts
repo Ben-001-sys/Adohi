@@ -53,7 +53,7 @@ function liveCreate(type: SpaceType, capabilities: string[]): CreateChoice[] {
     items.push({ icon: "compare", kind: "Comparison", slug: "comparison", description: "Compare options" });
   }
   if (canContent) {
-    items.push({ icon: "document", kind: "Content", slug: "content", description: "Write and publish" });
+    items.push({ icon: "document", kind: "Content", slug: "content", description: "Write and publish a page or article" });
   }
   if (canSell) {
     items.push({ icon: "package", kind: "Product", slug: "product", description: "Add to this Space catalog" });
@@ -99,12 +99,20 @@ function liveNav(type: SpaceType, capabilities: string[]): NavItem[] {
     return items;
   }
   const catalog = catalogFor(type);
-  if (type === "Personal" && capabilities.includes("commerce.enabled")) {
-    const nav = catalog.nav.filter((item) => item.href !== "/cart");
-    const discover = nav.findIndex((item) => item.href === "/discover");
-    const withCart = [...nav];
-    withCart.splice(discover >= 0 ? discover + 1 : withCart.length, 0, { href: "/cart", icon: "package", label: "Cart" });
-    return withCart;
+  if (type === "Personal") {
+    let nav = catalog.nav.filter((item) => item.href !== "/cart");
+    if (capabilities.includes("content.view") && !nav.some((item) => item.href === "/content")) {
+      const collections = nav.findIndex((item) => item.href === "/collections");
+      nav = [...nav];
+      nav.splice(collections >= 0 ? collections + 1 : 3, 0, { href: "/content", icon: "document", label: "Content" });
+    }
+    if (capabilities.includes("commerce.enabled")) {
+      const discover = nav.findIndex((item) => item.href === "/discover");
+      const withCart = [...nav];
+      withCart.splice(discover >= 0 ? discover + 1 : withCart.length, 0, { href: "/cart", icon: "package", label: "Cart" });
+      return withCart;
+    }
+    return nav;
   }
   return catalog.nav;
 }
@@ -143,6 +151,10 @@ export function presentSpaces(context: MeContextResponse): Space[] {
     const active = context.activeContext?.space?.id === space.id;
     return presentSpace(space, active ? role : membershipGuess(space, context), context.capabilities);
   });
+}
+
+export function personalSpaceIdFromContext(context: MeContextResponse | null | undefined): string | null {
+  return context?.spaces.find((space) => space.type === "PERSONAL")?.id ?? null;
 }
 
 function membershipGuess(space: SpaceResponse, context: MeContextResponse): string {

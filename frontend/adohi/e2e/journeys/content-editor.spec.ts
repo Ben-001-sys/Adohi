@@ -13,7 +13,7 @@ test.describe("Fixture content editor", () => {
     await disableMotion(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/content");
-    await expect(page.getByRole("heading", { name: "Content" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Content", exact: true })).toBeVisible();
     await page.goto("/create/post");
     await expect(page.getByRole("heading", { name: /Post|Content/i })).toBeVisible();
     await page.getByPlaceholder(/Name this/i).fill("Fixture note");
@@ -42,6 +42,8 @@ test.describe("Live Payload content editor", () => {
     await expect(page.getByRole("heading", { name: "Create content" })).toBeVisible({ timeout: 20_000 });
     await page.getByPlaceholder("Name this piece").fill("Studio packing guide");
     await page.getByRole("button", { name: "Article" }).click();
+    const blank = page.getByRole("button", { name: "Blank Article" });
+    if (await blank.count()) await blank.click();
     await page.getByRole("button", { name: "Open editor" }).click();
     await expect(page.getByRole("heading", { name: "Studio packing guide" })).toBeVisible({ timeout: 20_000 });
     await page.getByRole("button", { name: "Rich Text" }).click();

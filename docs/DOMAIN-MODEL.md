@@ -80,7 +80,7 @@ Church, vendor, school, and other catalog types are later.
 Visibility and join policy are configuration, not Space columns:
 
 - `space.visibility` — `private | unlisted | public`. Default `private`. Personal Spaces stay private.
-- `space.join_policy` — `invite_only | anyone`. Default `invite_only`. Public is not the same as joinable.
+- `space.join_policy` — `invite_only | anyone | approval_required`. Default `invite_only`. Public is not the same as joinable.
 - `space.description` — optional public profile copy.
 
 ## SpaceFollow
@@ -95,6 +95,20 @@ Follower relationship. Distinct from Membership.
 | createdAt / updatedAt | timestamp | |
 
 Unique `(principalId, spaceId)`. Following a Space does not create a Membership.
+
+## Relationship
+
+Generic actor→target facts that are not Membership, Follow, or Invitation. See `docs/RELATIONSHIPS.md`.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| actorType / actorId | `PRINCIPAL` \| `SPACE` \| `ACCOUNT` | Actor is usually a Principal today |
+| targetType / targetId | `SPACE` \| `PRINCIPAL` \| `OBJECT` \| `ACCOUNT` | Object uses `targetKind` (e.g. `collection`) |
+| relationshipType | `COLLABORATOR` \| `CUSTOMER` \| `SUBSCRIBER` | Extensible |
+| state | `ACTIVE` \| `PENDING` \| `PAUSED` \| `REVOKED` \| `ENDED` \| `EXPIRED` | |
+| source | `DIRECT` \| `INVITATION` \| `PURCHASE` \| `SYSTEM` \| `ADMIN` | |
+
+Unique `(actorType, actorId, targetType, targetId, relationshipType)`.
 
 ## ActiveContext
 

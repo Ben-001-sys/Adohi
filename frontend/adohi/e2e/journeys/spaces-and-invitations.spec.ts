@@ -122,6 +122,13 @@ test.describe("Public Spaces and invitations (live)", () => {
     expect((await following.json()).spaces.some((row: { id: string }) => row.id === a.space.id)).toBeTruthy();
     const followerSpaces = await request.get(`${coreUrl}/api/v1/spaces`, { headers: subjectHeader(follower) });
     expect((await followerSpaces.json()).spaces.some((row: { id: string }) => row.id === a.space.id)).toBeFalsy();
+    const followerRel = await request.get(`${coreUrl}/api/v1/spaces/${a.space.id}/relationship`, {
+      headers: subjectHeader(follower),
+    });
+    expect(followerRel.ok()).toBeTruthy();
+    expect((await followerRel.json()).relationship).toBe("FOLLOWER");
+    expect((await followerRel.json()).relationships.some((row: { type: string }) => row.type === "FOLLOW")).toBeTruthy();
+    expect((await followerRel.json()).relationships.some((row: { type: string; state: string }) => row.type === "MEMBERSHIP" && row.state === "ACTIVE")).toBeFalsy();
     const joinDenied = await request.post(`${coreUrl}/api/v1/spaces/${b.space.id}/join`, {
       headers: subjectHeader(follower),
     });
@@ -133,6 +140,10 @@ test.describe("Public Spaces and invitations (live)", () => {
     });
     expect(joined.status()).toBe(201);
     expect((await joined.json()).spaceId).toBe(a.space.id);
+    const joinerRel = await request.get(`${coreUrl}/api/v1/spaces/${a.space.id}/relationship`, {
+      headers: subjectHeader(joiner),
+    });
+    expect((await joinerRel.json()).relationship).toBe("MEMBER");
     const joinedSpaces = await request.get(`${coreUrl}/api/v1/spaces`, { headers: subjectHeader(joiner) });
     expect((await joinedSpaces.json()).spaces.some((row: { id: string }) => row.id === a.space.id)).toBeTruthy();
     expect((await joinedSpaces.json()).spaces.some((row: { id: string }) => row.id === b.space.id)).toBeFalsy();
@@ -239,6 +250,33 @@ test.describe("Public Spaces and invitations (live)", () => {
     const inviteeSpaces = await request.get(`${coreUrl}/api/v1/spaces`, { headers: subjectHeader(invitee) });
     expect((await inviteeSpaces.json()).spaces.some((row: { id: string }) => row.id === a.space.id)).toBeTruthy();
     expect((await inviteeSpaces.json()).spaces.some((row: { id: string }) => row.id === b.space.id)).toBeFalsy();
+
+    const memberCtx = await provision(request, member);
+    const listedMembers = await request.get(`${coreUrl}/api/v1/spaces/${a.space.id}/members`, {
+      headers: { ...subjectHeader(owner), "X-Adohi-Space-Id": a.space.id },
+    });
+    const memberRow = (await listedMembers.json()).members.find(
+      (row: { principalId: string }) => row.principalId === memberCtx.principal.id,
+    );
+    expect(
+      (
+        await request.post(`${coreUrl}/api/v1/memberships/${memberRow.id}/remove`, {
+          headers: { ...subjectHeader(owner), "X-Adohi-Space-Id": a.space.id },
+        })
+      ).status(),
+    ).toBe(201);
+    expect(
+      (
+        await request.get(`${coreUrl}/api/v1/spaces/${a.space.id}/members`, {
+          headers: { ...subjectHeader(member), "X-Adohi-Space-Id": a.space.id },
+        })
+      ).status(),
+    ).toBe(403);
+    const publicAfterRemoval = await request.get(`${coreUrl}/api/v1/spaces/${a.space.slug}/profile`, {
+      headers: subjectHeader(member),
+    });
+    expect(publicAfterRemoval.ok()).toBeTruthy();
+    expect((await publicAfterRemoval.json()).member).toBeFalsy();
 
     await disableMotion(page);
     await page.goto(`/space/${a.space.slug}`);

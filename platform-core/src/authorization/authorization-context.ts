@@ -14,6 +14,7 @@ export type AuthorizationContext = {
   roles: PlatformRole[];
   capabilities: string[];
   entitlements: Array<{ id: string; capability: string; source: string }>;
+  following?: boolean;
 };
 
 export type PolicyResource = {

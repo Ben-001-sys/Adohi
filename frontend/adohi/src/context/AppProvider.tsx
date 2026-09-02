@@ -6,12 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
 import { SPACE_CATALOG, SPACE_INTENTS, isCoreSpace, spaceFromCatalog } from "@/config/capabilities";
-import { isLiveMode } from "@/config/runtime";
+import { APP_SPACE_COOKIE, isLiveMode } from "@/config/runtime";
 import type {
   Account,
   AffiliateLink,
@@ -60,6 +61,7 @@ import {
   taskRepository,
 } from "@/repositories/tools";
 import { liveCreateSpace, useLiveSession, useLiveWorkspace, type SessionStatus } from "./live";
+import { loginHref, type ContinueIntent } from "@/services/identity/continue";
 
 export type ModalKind =
   | "spaces"
@@ -86,7 +88,9 @@ type AppContextValue = {
   sessionStatus: SessionStatus;
   authenticated: boolean;
   capabilities: string[];
+  personalSpaceId: string | null;
   principalName: string;
+  principalId: string | null;
   spaceLoading: boolean;
   spaceError: string | null;
   savedItems: SavedItemResponse[];
@@ -144,9 +148,11 @@ type AppContextValue = {
   submitReturn: (reason: string, detail: string) => void;
   submitDispute: () => void;
   can: (capability: string) => boolean;
-  signIn: (next?: string) => void;
+  signIn: (next?: string, intent?: ContinueIntent) => void;
   signOut: () => void;
   refreshSpace: () => Promise<void>;
+  onboardingCompleted: boolean;
+  completeOnboarding: () => Promise<void>;
   captureSomething: (input: { title: string; objectType?: string; source?: string; externalId?: string; note?: string }) => Promise<string | null>;
   addSavedToCollection: (collectionId: string, savedItemId: string) => Promise<void>;
   completeTask: (id: string, done: boolean) => Promise<void>;
@@ -193,7 +199,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const onAuthLost = useCallback(() => {
     session.setStatus("anonymous");
   }, [session.setStatus]);
-  const workspace = useLiveWorkspace(live && session.status === "authenticated", session.activeId === "guest" ? null : session.activeId, onAuthLost);
+  const recoveringSpace = useRef(false);
+  const onSpaceLost = useCallback(() => {
+    if (recoveringSpace.current) return;
+    recoveringSpace.current = true;
+    document.cookie = `${APP_SPACE_COOKIE}=; Path=/; Max-Age=0`;
+    void session.refresh().finally(() => {
+      recoveringSpace.current = false;
+      router.push("/");
+    });
+  }, [router, session.refresh]);
+  const workspace = useLiveWorkspace(
+    live && session.status === "authenticated",
+    session.activeId === "guest" ? null : session.activeId,
+    onAuthLost,
+    onSpaceLost,
+  );
   const [ready, setReady] = useState(!live);
   const [activeSpaceId, setActiveSpaceId] = useState<SpaceId>(DEFAULT_PERSISTED.activeSpace);
   const [extraSpaces, setExtraSpaces] = useState<Space[]>([]);
@@ -360,8 +381,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast("Account switched", ACCOUNTS.find((item) => item.id === id)?.name ?? "Demo account");
   }, [closeModal, live, toast]);
 
-  const signIn = useCallback((next = "/") => {
-    window.location.href = `/auth/login?next=${encodeURIComponent(next)}`;
+  const signIn = useCallback((next = "/", intent?: ContinueIntent) => {
+    window.location.href = loginHref(next, intent);
   }, []);
 
   const signOut = useCallback(() => {
@@ -379,9 +400,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await workspace.reload();
   }, [live, session, workspace]);
 
+  const onboardingCompleted = live
+    ? typeof session.context?.principal.metadata?.onboardingCompletedAt === "string"
+      && Boolean(session.context.principal.metadata.onboardingCompletedAt)
+    : true;
+
   const failToast = useCallback((caught: unknown, fallback: string) => {
     toast(fallback, caught instanceof AdohiApiError ? caught.message : caught instanceof Error ? caught.message : undefined);
   }, [toast]);
+
+  const completeOnboarding = useCallback(async () => {
+    if (!live) return;
+    try {
+      await identityRepository.completeOnboarding();
+      await session.refresh();
+    } catch (caught) {
+      failToast(caught, "Couldn't finish setup");
+    }
+  }, [failToast, live, session]);
 
   const toggleTheme = useCallback(() => {
     setTheme((current) => (current === "dark" ? "light" : "dark"));
@@ -832,8 +868,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      await contentRepository.publish(id, session.activeId);
-      toast("Published");
+      const published = await contentRepository.publish(id, session.activeId);
+      toast("Published", published.publicUrl ? "The public page is ready." : undefined);
       await workspace.reload();
     } catch (caught) {
       failToast(caught, "Couldn't publish");
@@ -949,7 +985,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     sessionStatus: live ? session.status : "authenticated",
     authenticated: live ? session.status === "authenticated" : true,
     capabilities: live ? session.capabilities : [],
+    personalSpaceId: live ? session.personalSpaceId : "personal",
     principalName: live ? session.principalName : greetingName(account),
+    principalId: live ? session.context?.principal.id ?? null : null,
     spaceLoading: live ? workspace.loading : false,
     spaceError: live ? workspace.error : null,
     savedItems: live ? workspace.data.savedItems : [],
@@ -1010,6 +1048,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     signIn,
     signOut,
     refreshSpace,
+    onboardingCompleted,
+    completeOnboarding,
     captureSomething,
     addSavedToCollection,
     completeTask,
@@ -1045,6 +1085,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     buyNow, can, captureSomething, cart, clearCatalogSelection, closeModal, collectionVisibility, completeTask,
     confirmDelivery, content, createAffiliateLink, createDraft, createSpace, dataSaver, demoAction, failToast,
     keepUnlisted, launchPromotion, live, liveCollections, liveContent, liveSaved, modal, online, openModal,
+    onboardingCompleted, completeOnboarding,
     order, pauseShareLink, placeOrder, previewContent, promoteDraft, promoteStep, publishCollection, publishContent,
     qualifiedViews, ready, reconnectIntegration, refreshSpace, removeFromCart, retryFailedBulk, revokeShareLink,
     runBulk, runSearchAction, saved, search, searchLoading, searchQuery, searchResults, selectAllCatalog,

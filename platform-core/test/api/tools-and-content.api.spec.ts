@@ -256,6 +256,8 @@ describe("tools and content API", () => {
     const schema = await request(app.getHttpServer()).get("/api/v1/content/schema").set(headers).expect(200);
     expect(schema.body.types.some((item: { slug: string }) => item.slug === "article")).toBe(true);
     expect(schema.body.blocks.some((item: { slug: string }) => item.slug === "productCollection")).toBe(true);
+    expect(schema.body.templates.some((item: { slug: string }) => item.slug === "page-blank")).toBe(true);
+    expect(schema.body.presentation.some((item: { slug: string }) => item.slug === "landing")).toBe(true);
 
     const created = await request(app.getHttpServer())
       .post("/api/v1/content")
@@ -282,11 +284,13 @@ describe("tools and content API", () => {
         layout: [
           { blockType: "content", data: { text: "Bring a camera." } },
           { blockType: "productCollection", data: { heading: "Gear", products: [{ adohiProductId: "00000000-0000-7000-8000-000000000001", label: "Camera" }] } },
+          { blockType: "gallery", data: { heading: "Shots", items: [{ image: media.body.id, caption: "Hero" }] } },
         ],
       })
       .expect(200);
-    expect(updated.body.layout).toHaveLength(2);
+    expect(updated.body.layout).toHaveLength(3);
     expect(updated.body.layout[0].data.text).toContain("camera");
+    expect(updated.body.layout[2].blockType).toBe("gallery");
     expect(updated.body.slug).toBe("travel-kit");
 
     const versions = await request(app.getHttpServer()).get(`/api/v1/content/${created.body.id}/versions`).set(headers).expect(200);
@@ -306,6 +310,7 @@ describe("tools and content API", () => {
     const published = await request(app.getHttpServer()).get(`/api/v1/content/published/${created.body.id}`).expect(200);
     expect(published.body.title).toBe("Travel kit draft");
     expect(published.body.layout[1].blockType).toBe("productCollection");
+    expect(published.body.publicUrl).toContain(`/read/${created.body.id}`);
 
     const file = await request(app.getHttpServer()).get(`/api/v1/content/media/${media.body.id}/file`).expect(200);
     expect(file.body.toString()).toBe("fake-image");

@@ -32,6 +32,27 @@ function firstLink(links: unknown): { label?: string; url?: string } {
   return { label, url: url || undefined };
 }
 
+function hrefPath(raw: string): string {
+  try {
+    if (raw.startsWith("http://") || raw.startsWith("https://")) {
+      return new URL(raw).pathname;
+    }
+  } catch {
+    return raw;
+  }
+  return raw;
+}
+
+function isEventHref(raw: string): boolean {
+  const path = hrefPath(raw);
+  return path.startsWith("/events/") || path === "/events";
+}
+
+function isCollectionHref(raw: string): boolean {
+  const path = hrefPath(raw);
+  return path.startsWith("/collections/") || path.startsWith("/shared/") || path === "/collections";
+}
+
 export function fromPayloadLayout(layout: unknown): AdohiLayoutBlock[] {
   if (!Array.isArray(layout)) {
     return [];
@@ -56,8 +77,21 @@ export function fromPayloadLayout(layout: unknown): AdohiLayoutBlock[] {
       data.quote = block.quote;
       data.attribution = block.attribution;
     } else if (blockType === "embed" || blockType === "video") {
+      const url = String(block.url ?? "");
+      if (blockType === "embed" && isEventHref(url)) {
+        return { id, blockType: "event", data: { href: url, title: block.caption } };
+      }
+      if (blockType === "embed" && isCollectionHref(url)) {
+        return { id, blockType: "collection", data: { href: url, title: block.caption } };
+      }
       data.url = block.url;
       data.caption = block.caption;
+    } else if (blockType === "event") {
+      data.href = block.href ?? block.url;
+      data.title = block.title ?? block.caption;
+    } else if (blockType === "collection") {
+      data.href = block.href ?? block.url;
+      data.title = block.title ?? block.caption;
     } else if (blockType === "productCollection") {
       data.heading = block.heading;
       data.products = Array.isArray(block.products) ? block.products : [];
@@ -108,6 +142,14 @@ export function toPayloadLayout(blocks: AdohiLayoutBlock[] | undefined): unknown
     }
     if (block.blockType === "embed" || block.blockType === "video") {
       return { ...base, url: data.url ?? "", caption: data.caption ?? "" };
+    }
+    if (block.blockType === "event" || block.blockType === "collection") {
+      return {
+        id: block.id,
+        blockType: "embed",
+        url: String(data.href ?? data.url ?? ""),
+        caption: String(data.title ?? data.caption ?? ""),
+      };
     }
     if (block.blockType === "productCollection") {
       return { ...base, heading: data.heading ?? "", products: data.products ?? [] };

@@ -49,7 +49,7 @@ export type SpaceResponse = {
 };
 
 export type SpaceVisibility = "private" | "unlisted" | "public";
-export type SpaceJoinPolicy = "invite_only" | "anyone";
+export type SpaceJoinPolicy = "invite_only" | "anyone" | "approval_required";
 export type InvitationStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED" | "EXPIRED";
 
 export type InvitationResponse = {
@@ -75,6 +75,39 @@ export type MembershipResponse = {
   status: MembershipStatus;
   createdAt: string;
   updatedAt: string;
+  username?: string;
+  displayName?: string;
+  role?: PlatformRole | null;
+  roles?: PlatformRole[];
+};
+
+export type SpaceAccessRelationship =
+  | "ANONYMOUS_VISITOR"
+  | "AUTHENTICATED_VISITOR"
+  | "FOLLOWER"
+  | "INVITED"
+  | "PENDING_MEMBER"
+  | "MEMBER"
+  | "ADMIN"
+  | "OWNER";
+
+export type RelationshipFact = {
+  type: "FOLLOW" | "MEMBERSHIP" | "INVITATION" | "COLLABORATOR" | "CUSTOMER" | "SUBSCRIBER";
+  state: string;
+  targetType: "SPACE" | "PRINCIPAL" | "OBJECT" | "ACCOUNT";
+  targetId: string;
+  targetKind?: string | null;
+  role?: PlatformRole | null;
+  source?: string | null;
+};
+
+export type SpaceFollower = {
+  id: string;
+  principalId: string;
+  spaceId: string;
+  username: string;
+  displayName: string;
+  createdAt: string;
 };
 
 export type EntitlementSummary = {
@@ -95,6 +128,8 @@ export type MeContextResponse = {
   accounts: AccountResponse[];
   spaces: SpaceResponse[];
   activeContext: ActiveContext | null;
+  relationship?: SpaceAccessRelationship;
+  role?: PlatformRole | null;
   roles: PlatformRole[];
   capabilities: string[];
   entitlements: EntitlementSummary[];
@@ -307,6 +342,7 @@ export type AdohiContent = {
   updatedAt?: string;
   space: { id: string; name: string };
   capabilities: { edit: boolean; publish: boolean };
+  publicUrl?: string | null;
 };
 
 export type PublicSpaceSummary = {
@@ -332,10 +368,14 @@ export type PublicSpaceProfile = {
   followerCount: number;
   following: boolean;
   member: boolean;
+  relationship?: SpaceAccessRelationship;
+  relationships?: RelationshipFact[];
   canFollow: boolean;
   canJoin: boolean;
+  canRequestJoin?: boolean;
   canManage: boolean;
   pendingInvitationId: string | null;
+  pendingMember?: boolean;
   publicUrl: string;
   content: AdohiContent[];
   collections: PublicSpaceCollection[];
@@ -350,11 +390,33 @@ export type ContentSchema = {
     fields: Array<{ name: string; label: string; kind: string; required?: boolean }>;
     blocks: string[];
   }>;
+  presentation?: Array<{
+    slug: string;
+    persistAs: string;
+    label: string;
+    description: string;
+    templates: string[];
+  }>;
+  templates?: Array<{
+    slug: string;
+    type: string;
+    persistAs: string;
+    label: string;
+    description: string;
+    layout: Array<{ blockType: string; data?: Record<string, unknown> }>;
+  }>;
   blocks: Array<{
     slug: string;
     label: string;
     description: string;
-    fields: Array<{ name: string; label: string; kind: string; required?: boolean; options?: Array<{ label: string; value: string }> }>;
+    fields: Array<{
+      name: string;
+      label: string;
+      kind: string;
+      required?: boolean;
+      options?: Array<{ label: string; value: string }>;
+      itemFields?: Array<{ name: string; label: string; kind: string; required?: boolean }>;
+    }>;
   }>;
   workflow: string[];
 };

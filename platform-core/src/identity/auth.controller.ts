@@ -17,7 +17,14 @@ import {
 import { IdentityService } from "./identity.service";
 import { SessionService } from "./session.service";
 import { DevSessionDto, SessionHandoffDto } from "./auth.dto";
-import { appendHandoff, frontendHomeUrl, sanitizeFrontendReturnTo } from "./frontend-return";
+import {
+  appendHandoff,
+  continuationFromReturnTo,
+  continueDestinationUrl,
+  frontendHomeUrl,
+  frontendPublicBaseUrl,
+  sanitizeFrontendReturnTo,
+} from "./frontend-return";
 
 @Controller("auth")
 export class AuthController {
@@ -65,9 +72,21 @@ export class AuthController {
     @Res() response: Response,
     @Query("code") code?: string,
     @Query("state") state?: string,
+    @Query("error") error?: string,
   ): Promise<void> {
     const correlationId = correlationIdOf(request);
+    let pendingReturnTo: string | null = null;
     try {
+      if (error) {
+        const pending = state ? await this.sessions.consumeLoginState(state) : null;
+        const continuation = continuationFromReturnTo(pending?.returnTo);
+        const destination = new URL(continueDestinationUrl(continuation.path.split("?")[0] || "/"));
+        destination.searchParams.set("auth", "cancelled");
+        this.logger.log({ event: "auth.cancelled", correlationId, intent: continuation.intent });
+        await this.auditStandalone(correlationId, "auth.cancelled", "Auth");
+        response.redirect(destination.toString());
+        return;
+      }
       if (!code || !state) {
         throw new Error("missing");
       }
@@ -75,6 +94,7 @@ export class AuthController {
       if (!pending) {
         throw new Error("state");
       }
+      pendingReturnTo = pending.returnTo;
       const exchanged = await this.oidc.exchangeCode(code, pending.codeVerifier, pending.redirectUri);
       const identity = await this.oidc.validateIdToken(exchanged.idToken, {
         nonce: pending.nonce,
@@ -90,7 +110,15 @@ export class AuthController {
       response.setHeader("Set-Cookie", serializeSessionCookie(session.id, session.expiresAt));
       const returnTo = sanitizeFrontendReturnTo(pending.returnTo ?? undefined);
       if (returnTo) {
-        const token = await this.sessions.createHandoff(session.id);
+        const continuation = continuationFromReturnTo(returnTo);
+        const token = await this.sessions.createHandoff(session.id, continuation);
+        this.logger.log({
+          event: "auth.continuation",
+          correlationId,
+          principalId: principal.id,
+          intent: continuation.intent,
+          pathKind: continuation.path.split("/").filter(Boolean)[0] ?? "home",
+        });
         response.redirect(appendHandoff(returnTo, token));
         return;
       }
@@ -98,6 +126,14 @@ export class AuthController {
     } catch {
       this.logger.warn({ event: "auth.fail", correlationId });
       await this.auditStandalone(correlationId, "auth.fail", "Auth");
+      const continuation = continuationFromReturnTo(pendingReturnTo);
+      if (continuation.path && continuation.path !== "/") {
+        const login = new URL("/login", `${frontendPublicBaseUrl()}/`);
+        login.searchParams.set("error", "session");
+        login.searchParams.set("next", continuation.path);
+        response.redirect(login.toString());
+        return;
+      }
       response.status(401).json({
         error: {
           code: "UNAUTHENTICATED",
@@ -130,11 +166,20 @@ export class AuthController {
       });
       return;
     }
-    this.logger.log({ event: "auth.handoff", correlationId, principalId: session.principalId });
+    const principal = await this.identity.requireById(session.principalId);
+    this.logger.log({
+      event: "auth.handoff",
+      correlationId,
+      principalId: session.principalId,
+      intent: session.continuation.intent,
+      firstRun: this.identity.isFirstRun(principal),
+    });
     response.setHeader("Set-Cookie", serializeSessionCookie(session.id, session.expiresAt));
     response.status(200).json({
       ok: true,
       expiresAt: session.expiresAt.toISOString(),
+      continue: session.continuation,
+      firstRun: this.identity.isFirstRun(principal),
     });
   }
 
@@ -174,6 +219,7 @@ export class AuthController {
       ok: true,
       principalId: principal.id,
       expiresAt: session.expiresAt.toISOString(),
+      firstRun: this.identity.isFirstRun(principal),
     });
   }
 

@@ -27,23 +27,53 @@ export class ContextService {
   ) {}
 
   async resolve(principal: Principal, spaceHint?: string): Promise<AuthorizationContext> {
+    const explicitHint = Boolean(spaceHint);
     const requestedId = spaceHint ?? (principal.metadata.lastSpaceId as string | undefined);
     let space: SpaceEntity | null = null;
     if (requestedId) {
       space = await this.spaces.findOne({ where: { id: requestedId } });
       if (!space) {
-        throw invalidContext("Requested space does not exist");
-      }
-    } else {
-      const membership = await this.memberships.findOne({
-        where: { principalId: principal.id, status: MembershipStatus.ACTIVE },
-        order: { createdAt: "ASC" },
-      });
-      if (membership) {
-        space = await this.spaces.findOne({ where: { id: membership.spaceId } });
+        if (explicitHint) {
+          throw invalidContext("Requested space does not exist");
+        }
       }
     }
+    if (!space) {
+      return this.resolveFromAnyMembership(principal);
+    }
 
+    const membership = await this.memberships.findOne({
+      where: { principalId: principal.id, spaceId: space.id },
+    });
+    if (!membership || membership.status !== MembershipStatus.ACTIVE) {
+      if (explicitHint) {
+        throw invalidContext("Principal cannot use the requested space");
+      }
+      return this.resolveFromAnyMembership(principal);
+    }
+
+    return this.buildContext(principal, space, membership);
+  }
+
+  private async resolveFromAnyMembership(principal: Principal): Promise<AuthorizationContext> {
+    const membership = await this.memberships.findOne({
+      where: { principalId: principal.id, status: MembershipStatus.ACTIVE },
+      order: { createdAt: "ASC" },
+    });
+    if (!membership) {
+      return {
+        principal,
+        account: null,
+        brand: null,
+        space: null,
+        membership: null,
+        roles: [],
+        capabilities: [],
+        entitlements: [],
+        following: false,
+      };
+    }
+    const space = await this.spaces.findOne({ where: { id: membership.spaceId } });
     if (!space) {
       return {
         principal,
@@ -54,20 +84,25 @@ export class ContextService {
         roles: [],
         capabilities: [],
         entitlements: [],
+        following: false,
       };
     }
-
-    const membership = await this.memberships.findOne({
-      where: { principalId: principal.id, spaceId: space.id },
-    });
-    if (!membership || membership.status !== MembershipStatus.ACTIVE) {
-      throw invalidContext("Principal cannot use the requested space");
+    if ((principal.metadata.lastSpaceId as string | undefined) !== space.id) {
+      await this.identity.updateMetadata(principal.id, { lastSpaceId: space.id });
     }
+    return this.buildContext(principal, space, membership);
+  }
 
-    const [account, brand, roles] = await Promise.all([
+  private async buildContext(
+    principal: Principal,
+    space: SpaceEntity,
+    membership: MembershipEntity,
+  ): Promise<AuthorizationContext> {
+    const [account, brand, roles, following] = await Promise.all([
       this.accounts.findOne({ where: { id: space.accountId } }),
       this.brands.findOne({ where: { id: space.brandId } }),
       this.membershipsService.rolesFor(principal.id, space.id),
+      this.membershipsService.isFollowing(principal.id, space.id),
     ]);
 
     const ctx: AuthorizationContext = {
@@ -79,6 +114,7 @@ export class ContextService {
       roles,
       capabilities: capabilitiesForRoles(roles, space.type),
       entitlements: [],
+      following,
     };
     const entitlementRows = await this.entitlements.listForContext(ctx);
     ctx.entitlements = entitlementRows.map((row) => ({

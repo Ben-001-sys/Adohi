@@ -40,6 +40,12 @@ export class SpacesController {
     return this.spaces.publicProfile(id, req.principal);
   }
 
+  @Public()
+  @Get(":id/followers")
+  async followers(@Req() req: AuthedRequest, @Param("id") id: string) {
+    return this.spaces.listPublicFollowers(id, req.principal);
+  }
+
   @Get(":id")
   async get(@Req() req: AuthedRequest, @Param("id") id: string) {
     const ctx = await this.context.resolve(req.principal!, id);

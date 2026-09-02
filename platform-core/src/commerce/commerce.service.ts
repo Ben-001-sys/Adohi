@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { DataSource, Repository } from "typeorm";
@@ -10,6 +10,7 @@ import { generateId, slugify, uniqueSlug } from "../common/ids";
 import { COMMERCE_PROVIDER } from "../common/tokens";
 import { ExternalReferencesService } from "../external-references/external-references.service";
 import { ToolsService } from "../tools/tools.service";
+import { RelationshipsService } from "../relationships/relationships.service";
 import type {
   AddressInput,
   CollectionRecord,
@@ -72,6 +73,7 @@ export class CommerceService {
     @Inject(COMMERCE_PROVIDER) private readonly provider: CommerceProvider,
     private readonly refs: ExternalReferencesService,
     private readonly tools: ToolsService,
+    @Inject(forwardRef(() => RelationshipsService)) private readonly relationships: RelationshipsService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
     private readonly dataSource: DataSource,
@@ -371,6 +373,9 @@ export class CommerceService {
     });
     await this.snapshotPolicies(reference.id, authed.space?.id);
     await this.rememberPurchase(authed, paid, reference.id, correlationId);
+    if (authed.space?.id) {
+      await this.relationships.ensureCustomer(authed.principal.id, authed.space.id, correlationId);
+    }
     await this.outbox.enqueue("order.placed", {
       orderId: paid.id,
       code: paid.code,

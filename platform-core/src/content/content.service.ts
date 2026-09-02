@@ -7,6 +7,7 @@ import { forbidden, invalidContext, notFound } from "../common/errors";
 import { generateId } from "../common/ids";
 import { CONTENT_PROVIDER } from "../common/tokens";
 import { ExternalReferencesService } from "../external-references/external-references.service";
+import { frontendPublicBaseUrl } from "../identity/frontend-return";
 import type {
   AdohiContentDocument,
   AdohiContentMedia,
@@ -29,6 +30,7 @@ export type AdohiContent = {
   updatedAt?: string;
   space: { id: string; name: string };
   capabilities: { edit: boolean; publish: boolean };
+  publicUrl: string | null;
 };
 
 const PROVIDER = "payload";
@@ -137,6 +139,7 @@ export class ContentService {
       updatedAt: document.updatedAt,
       space: { id: reference.ownerId, name: "" },
       capabilities: { edit: false, publish: false },
+      publicUrl: this.publicUrlFor(reference.id, document.state),
     };
   }
 
@@ -167,6 +170,7 @@ export class ContentService {
       updatedAt: document.updatedAt,
       space: { id: reference.ownerId, name: "" },
       capabilities: { edit: false, publish: false },
+      publicUrl: this.publicUrlFor(reference.id, document.state),
     };
   }
 
@@ -196,6 +200,7 @@ export class ContentService {
             updatedAt: document.updatedAt,
             space: { id: spaceId, name: "" },
             capabilities: { edit: false, publish: false },
+            publicUrl: this.publicUrlFor(reference.id, document.state),
           },
         ];
       });
@@ -435,7 +440,15 @@ export class ContentService {
         edit: ctx.capabilities.includes(CapabilityKey.CONTENT_MANAGE),
         publish: ctx.capabilities.includes(CapabilityKey.CONTENT_PUBLISH),
       },
+      publicUrl: this.publicUrlFor(id, document.state),
     };
+  }
+
+  private publicUrlFor(id: string, state: string): string | null {
+    if (state !== "published") {
+      return null;
+    }
+    return `${frontendPublicBaseUrl()}/read/${id}`;
   }
 
   private async record(

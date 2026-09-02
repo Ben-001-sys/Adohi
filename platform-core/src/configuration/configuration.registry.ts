@@ -21,7 +21,7 @@ export const CONFIGURATION_REGISTRY: Record<string, ConfigurationDefinition> = {
     key: "space.join_policy",
     valueType: "enum",
     allowedScopes: [ConfigurationScopeType.SPACE],
-    enumValues: ["invite_only", "anyone"],
+    enumValues: ["invite_only", "anyone", "approval_required"],
   },
   "space.description": {
     key: "space.description",

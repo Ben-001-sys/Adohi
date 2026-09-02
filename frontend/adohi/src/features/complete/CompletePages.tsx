@@ -13,6 +13,7 @@ import { ObjectPicker } from "@/components/objects/ObjectPicker";
 import { AUDIENCE, BUSINESS_INSIGHTS, CREATOR_INSIGHTS, CUSTOMERS, MEMBERS } from "@/fixtures/ama";
 import { formatCharge } from "@/domains/money";
 import { ContentEditor } from "@/features/content/ContentEditor";
+import { CreateContentChooser } from "@/features/content/CreateContentChooser";
 
 function invitationAcceptUrl(invite: { id: string; acceptUrl?: string }) {
   const fallback = typeof window === "undefined" ? `/invitations/${invite.id}` : `${window.location.origin}/invitations/${invite.id}`;
@@ -27,9 +28,9 @@ function invitationAcceptUrl(invite: { id: string; acceptUrl?: string }) {
     return fallback;
   }
 }
-import { contentRepository, libraryRepository, membershipRepository } from "@/repositories/tools";
+import { libraryRepository, membershipRepository, spaceRepository } from "@/repositories/tools";
 import { AdohiApiError } from "@/services/api/errors";
-import type { ContentSchema, InvitationResponse, LibraryItem } from "@/services/api/types";
+import type { InvitationResponse, LibraryItem, MembershipResponse, SpaceFollower } from "@/services/api/types";
 
 export function ContentPage() {
   const app = useApp();
@@ -44,7 +45,7 @@ export function ContentPage() {
       <PageHeader
         kicker={app.activeSpace.type}
         title="Content"
-        subtitle="Draft, preview and publish in Adohi's own editor. The content service stays behind an adapter."
+        subtitle="Draft, preview and publish in this Space."
         actions={<Link href="/create/content" className="button">＋ New</Link>}
       />
       {items.length ? (
@@ -203,14 +204,20 @@ export function CustomersPage() {
 
 export function MembersPage() {
   const app = useApp();
-  const [members, setMembers] = useState<Array<{ id: string; principalId: string; status: string }>>([]);
+  const [members, setMembers] = useState<MembershipResponse[]>([]);
   const [invitations, setInvitations] = useState<InvitationResponse[]>([]);
+  const [followers, setFollowers] = useState<SpaceFollower[] | null>(null);
+  const [ownerTarget, setOwnerTarget] = useState("");
   useEffect(() => {
     if (app.dataMode !== "live" || !app.can("space.members.view")) return;
     void membershipRepository.list(app.activeSpace.id).then((body) => setMembers(body.members)).catch(() => setMembers([]));
     if (app.can("space.members.manage")) {
       void membershipRepository.listInvitations(app.activeSpace.id).then((body) => setInvitations(body.invitations)).catch(() => setInvitations([]));
     }
+    void spaceRepository
+      .followers(app.activeSpace.id)
+      .then((body) => setFollowers(body.followers))
+      .catch(() => setFollowers(null));
   }, [app.activeSpace.id, app.can, app.dataMode]);
   if (app.dataMode === "live") {
     if (!app.can("space.members.view")) {
@@ -225,7 +232,7 @@ export function MembersPage() {
         <PageHeader
           kicker={app.activeSpace.type}
           title="People"
-          subtitle="Members have roles. Followers do not appear here."
+          subtitle="Members have roles. Followers of public Spaces are listed separately."
           actions={app.can("space.members.manage") ? <Link href="/create/invitation" className="button">Invite someone</Link> : null}
         />
         <section className="card">
@@ -233,11 +240,26 @@ export function MembersPage() {
           {members.length ? members.map((member) => (
             <ObjectRow
               key={member.id}
-              thumb="●"
-              title={member.principalId.slice(0, 8)}
-              meta={member.status}
+              thumb="people"
+              title={member.displayName || member.username || member.principalId.slice(0, 8)}
+              meta={[
+                member.status === "PENDING" ? "Pending member"
+                  : member.role === "OWNER" ? "Owner"
+                  : member.role === "ADMIN" ? "Administrator"
+                  : "Member",
+                member.status,
+              ].filter(Boolean).join(" · ")}
               action={
-                app.can("space.members.manage") && member.status === "ACTIVE" ? (
+                app.can("space.members.manage") && member.status === "PENDING" ? (
+                  <Button variant="ghost" small onClick={() => {
+                    void membershipRepository.approve(member.id, app.activeSpace.id).then((updated) => {
+                      setMembers((current) => current.map((row) => row.id === updated.id ? { ...row, ...updated, status: "ACTIVE", role: "MEMBER" } : row));
+                      app.toast("Join approved");
+                    }).catch((caught) => app.toast("Couldn't approve", caught instanceof Error ? caught.message : undefined));
+                  }}>Approve</Button>
+                ) : app.can("space.members.manage") && member.status === "ACTIVE" && member.principalId !== app.principalId && (
+                  (member.role === "OWNER" || member.role === "ADMIN") ? app.activeSpace.role === "Owner" : true
+                ) ? (
                   <Button variant="ghost" small onClick={() => {
                     void membershipRepository.remove(member.id, app.activeSpace.id).then(() => {
                       setMembers((current) => current.filter((row) => row.id !== member.id));
@@ -259,6 +281,19 @@ export function MembersPage() {
             }}>Leave this Space</Button>
           </div>
         </section>
+        {followers !== null ? (
+          <section className="card" style={{ marginTop: 16 }}>
+            <h3>Followers</h3>
+            {followers.length ? followers.map((person) => (
+              <ObjectRow
+                key={person.id}
+                thumb="people"
+                title={person.displayName}
+                meta={person.username === person.displayName ? "Following" : `@${person.username} · Following`}
+              />
+            )) : <p>No followers yet. People who follow this public Space appear here.</p>}
+          </section>
+        ) : null}
         {app.can("space.members.manage") ? (
           <section className="card" style={{ marginTop: 16 }}>
             <h3>Invitations</h3>
@@ -289,6 +324,35 @@ export function MembersPage() {
                 }
               />
             )) : <p>No invitations yet.</p>}
+          </section>
+        ) : null}
+        {app.activeSpace.role === "Owner" ? (
+          <section className="card" style={{ marginTop: 16 }}>
+            <h3>Ownership</h3>
+            <p>Transfer ownership to another active member. You become an administrator. This cannot be done from the browser by spoofing a role.</p>
+            <Select value={ownerTarget} onChange={(event) => setOwnerTarget(event.target.value)}>
+              <option value="">Choose a member</option>
+              {members
+                .filter((member) => member.status === "ACTIVE" && member.principalId !== app.principalId)
+                .map((member) => (
+                  <option key={member.id} value={member.principalId}>
+                    {member.displayName || member.username} · {member.role === "ADMIN" ? "Administrator" : "Member"}
+                  </option>
+                ))}
+            </Select>
+            <div className="card-actions">
+              <Button
+                disabled={!ownerTarget}
+                onClick={() => {
+                  void membershipRepository.transferOwnership(app.activeSpace.id, ownerTarget).then(() => {
+                    app.toast("Ownership transferred");
+                    void app.refreshSpace();
+                  }).catch((caught) => app.toast("Couldn't transfer ownership", caught instanceof Error ? caught.message : undefined));
+                }}
+              >
+                Transfer ownership
+              </Button>
+            </div>
           </section>
         ) : null}
       </div>
@@ -348,8 +412,8 @@ export function CreatePage({ slug }: { slug: string }) {
     return <LiveCreateProduct />;
   }
 
-  if (app.dataMode === "live" && ["content", "post", "recommendation", "article", "page"].includes(slug)) {
-    return <CreateContentChooser initial={slug === "page" ? "page" : "article"} />;
+  if (app.dataMode === "live" && ["content", "post", "recommendation", "article", "page", "landing"].includes(slug)) {
+    return <CreateContentChooser initial={slug === "page" ? "page" : slug === "landing" ? "landing" : "article"} />;
   }
 
   function addBlock(type: ContentBlockType) {
@@ -433,77 +497,6 @@ export function CreatePage({ slug }: { slug: string }) {
           </div>
         </aside>
       </div>
-    </div>
-  );
-}
-
-function CreateContentChooser({ initial }: { initial: string }) {
-  const app = useApp();
-  const router = useRouter();
-  const [schema, setSchema] = useState<ContentSchema | null>(null);
-  const [title, setTitle] = useState("");
-  const [type, setType] = useState(initial);
-  const [opening, setOpening] = useState(false);
-  useEffect(() => {
-    void contentRepository.schema(app.activeSpace.id).then(setSchema).catch(() => setSchema(null));
-  }, [app.activeSpace.id]);
-  if (!app.can("content.manage")) {
-    return (
-      <div className="page">
-        <EmptyState emoji="⊘" title="You can't create content here" body="This Space requires the content.manage capability.">
-          <Link href="/content" className="button">Back</Link>
-        </EmptyState>
-      </div>
-    );
-  }
-  return (
-    <div className="page">
-      <PageHeader kicker="Create" title="Create content" subtitle="Choose a type. Payload stores the document; Adohi is the editor." />
-      <section className="card" style={{ maxWidth: 640 }}>
-        <Field label="Title">
-          <TextInput value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Name this piece" />
-        </Field>
-        <p className="library-picker-kicker">Choose what you are creating</p>
-        <div className="create-type-grid">
-          {(schema?.types ?? [
-            { slug: "article", label: "Article", description: "A post or guide." },
-            { slug: "page", label: "Page", description: "A landing page." },
-          ]).map((item) => (
-            <button
-              key={item.slug}
-              type="button"
-              className={`create-type ${type === item.slug ? "active" : ""}`}
-              onClick={() => setType(item.slug)}
-            >
-              <strong>{item.label}</strong>
-              <span>{item.description}</span>
-            </button>
-          ))}
-        </div>
-        <div className="card-actions">
-          <Button
-            disabled={opening}
-            onClick={() => {
-              if (!title.trim()) {
-                app.toast("Add a title");
-                return;
-              }
-              if (opening) return;
-              setOpening(true);
-              void contentRepository.create({ type, title: title.trim() }, app.activeSpace.id).then((row) => {
-                void app.refreshSpace();
-                router.push(`/content/${row.id}`);
-              }).catch((caught) => {
-                setOpening(false);
-                app.toast("Couldn't create that", caught instanceof AdohiApiError || caught instanceof Error ? caught.message : undefined);
-              });
-            }}
-          >
-            {opening ? "Opening…" : "Open editor"}
-          </Button>
-          <Link href="/content" className="button secondary">Cancel</Link>
-        </div>
-      </section>
     </div>
   );
 }

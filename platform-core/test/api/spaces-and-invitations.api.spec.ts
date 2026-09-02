@@ -93,6 +93,17 @@ describe("public spaces and invitations", () => {
     expect(following.body.spaces.some((row: { id: string }) => row.id === space.id)).toBe(true);
     const spaces = await request(app.getHttpServer()).get("/api/v1/spaces").set(subjectHeader("follower-one")).expect(200);
     expect(spaces.body.spaces.some((row: { id: string }) => row.id === space.id)).toBe(false);
+    const followers = await request(app.getHttpServer()).get(`/api/v1/spaces/${space.slug}/followers`).expect(200);
+    expect(followers.body.followers).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ username: "follower-one", displayName: "follower-one" }),
+      ]),
+    );
+    await request(app.getHttpServer())
+      .get(`/api/v1/spaces/${space.id}/followers`)
+      .expect(200);
+    const hidden = await createTypedSpace("private-owner", "CREATOR");
+    await request(app.getHttpServer()).get(`/api/v1/spaces/${hidden.space.id}/followers`).expect(404);
     await request(app.getHttpServer())
       .post(`/api/v1/spaces/${space.id}/join`)
       .set(subjectHeader("follower-one"))
@@ -114,6 +125,16 @@ describe("public spaces and invitations", () => {
       .set(subjectHeader("joiner"))
       .expect(201);
     expect(joined.body.spaceId).toBe(a.space.id);
+    const people = await request(app.getHttpServer())
+      .get(`/api/v1/spaces/${a.space.id}/members`)
+      .set(subjectHeader("owner-join-a"))
+      .set("X-Adohi-Space-Id", a.space.id)
+      .expect(200);
+    expect(people.body.members).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ username: "joiner", displayName: "joiner" }),
+      ]),
+    );
     await request(app.getHttpServer())
       .get(`/api/v1/spaces/${a.space.id}`)
       .set(subjectHeader("joiner"))

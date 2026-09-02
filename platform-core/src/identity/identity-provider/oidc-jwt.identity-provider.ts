@@ -23,9 +23,13 @@ export class OidcJwtIdentityProvider implements IdentityProvider {
       if (!payload.sub) {
         throw unauthenticated("Token is missing a subject");
       }
+      const preferred = payload.preferred_username;
       return {
         provider: this.options.provider ?? IdentityProviderName.OIDC,
         subject: payload.sub,
+        email: typeof payload.email === "string" ? payload.email : undefined,
+        name: typeof payload.name === "string" ? payload.name : undefined,
+        username: typeof preferred === "string" ? preferred : undefined,
       };
     } catch (error) {
       if (error instanceof Error && error.name === "AppException") {

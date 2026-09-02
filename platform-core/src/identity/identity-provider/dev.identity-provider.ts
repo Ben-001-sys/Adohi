@@ -14,7 +14,12 @@ export class DevIdentityProvider implements IdentityProvider {
       if (!subject) {
         throw unauthenticated("Invalid development token");
       }
-      return { provider: IdentityProviderName.DEV, subject };
+      return {
+        provider: IdentityProviderName.DEV,
+        subject,
+        username: subject,
+        name: subject,
+      };
     }
     if (token.startsWith("dev:")) {
       const principalId = token.slice("dev:".length).trim();

@@ -79,6 +79,7 @@ export async function resetDatabase(app: INestApplication): Promise<void> {
       role_bindings,
       invitations,
       space_follows,
+      relationships,
       memberships,
       spaces,
       brands,

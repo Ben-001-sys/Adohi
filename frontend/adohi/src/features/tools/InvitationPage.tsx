@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader, PolicyNote } from "@/components/patterns";
 import { Button, EmptyState } from "@/components/primitives";
+import { AuthRequiredAction } from "@/components/auth/AuthRequiredAction";
 import { useApp } from "@/context/AppProvider";
 import { membershipRepository } from "@/repositories/tools";
 import type { InvitationResponse } from "@/services/api/types";
 import { AdohiApiError } from "@/services/api/errors";
+import { resumeCopy } from "@/services/identity/continue";
+import { useResumeIntent } from "@/services/identity/use-resume-intent";
 
 type InviteView = InvitationResponse & { alreadyMember?: boolean };
 
@@ -34,6 +37,34 @@ export function InvitationPage({ id }: { id: string }) {
         setError(caught instanceof AdohiApiError && caught.status === 404 ? "invalid" : "network");
       });
   }, [id]);
+
+  const spaceId = invitation?.space?.id ?? invitation?.spaceId;
+  const accept = useCallback(() => {
+    setBusy(true);
+    void membershipRepository
+      .accept(id)
+      .then(() => {
+        setDone("accepted");
+        if (spaceId) app.switchSpace(spaceId);
+      })
+      .catch((caught) => {
+        const message = caught instanceof AdohiApiError ? caught.message : "Couldn't accept this invitation.";
+        if (caught instanceof AdohiApiError && caught.status === 409 && /expired/i.test(caught.message)) {
+          setInvitation((current) => (current ? { ...current, status: "EXPIRED" } : current));
+        } else if (caught instanceof AdohiApiError && caught.status === 403) {
+          app.toast("This invitation isn't for this account", message);
+        } else {
+          app.toast("Couldn't accept", message);
+        }
+      })
+      .finally(() => setBusy(false));
+  }, [app, id, spaceId]);
+
+  useResumeIntent(
+    app.authenticated && invitation?.status === "PENDING" && !done && !busy,
+    "accept_invitation",
+    () => accept(),
+  );
 
   if (error === "invalid") {
     return (
@@ -66,7 +97,6 @@ export function InvitationPage({ id }: { id: string }) {
   }
 
   const spaceName = invitation.space?.name ?? "this Space";
-  const spaceId = invitation.space?.id ?? invitation.spaceId;
   const next = `/invitations/${id}`;
 
   function openSpace() {
@@ -80,7 +110,7 @@ export function InvitationPage({ id }: { id: string }) {
   if (done === "accepted") {
     return (
       <div className="page">
-        <EmptyState emoji="✓" title="You're in" body={`Your membership is active in ${spaceName}.`}>
+        <EmptyState emoji="✓" title="Invitation accepted" body={`You're now a member of ${spaceName}.`}>
           <Button onClick={openSpace}>Open {spaceName}</Button>
         </EmptyState>
       </div>
@@ -165,14 +195,17 @@ export function InvitationPage({ id }: { id: string }) {
         <PageHeader
           kicker="Invitation"
           title={`Join ${spaceName}`}
-          subtitle={`You'll be a ${roleLabel(invitation.intendedRole)} after you accept. Sign in to continue — you'll come back here.`}
+          subtitle={`You'll be a ${roleLabel(invitation.intendedRole)} after you accept.`}
         />
         <section className="card">
           <p>Expires {new Date(invitation.expiresAt).toLocaleString()}.</p>
           <PolicyNote>The invitation is checked on the server. Your browser cannot choose the Space or role.</PolicyNote>
-          <div className="card-actions">
-            <Button onClick={() => app.signIn(next)}>Sign in</Button>
-          </div>
+          <AuthRequiredAction
+            intent="accept_invitation"
+            next={next}
+            spaceName={spaceName}
+            actionLabel="Sign in or create account"
+          />
         </section>
       </div>
     );
@@ -192,30 +225,8 @@ export function InvitationPage({ id }: { id: string }) {
         <PolicyNote>The invitation is checked on the server. Your browser cannot choose the Space or role.</PolicyNote>
         {pending ? (
           <div className="card-actions">
-            <Button
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                void membershipRepository
-                  .accept(id)
-                  .then(() => {
-                    setDone("accepted");
-                    app.switchSpace(spaceId);
-                  })
-                  .catch((caught) => {
-                    const message = caught instanceof AdohiApiError ? caught.message : "Couldn't accept this invitation.";
-                    if (caught instanceof AdohiApiError && caught.status === 409 && /expired/i.test(caught.message)) {
-                      setInvitation({ ...invitation, status: "EXPIRED" });
-                    } else if (caught instanceof AdohiApiError && caught.status === 403) {
-                      app.toast("This invitation isn't for this account", message);
-                    } else {
-                      app.toast("Couldn't accept", message);
-                    }
-                  })
-                  .finally(() => setBusy(false));
-              }}
-            >
-              {busy ? "Accepting…" : "Accept"}
+            <Button disabled={busy} onClick={() => accept()}>
+              {busy ? resumeCopy("accept_invitation") : "Accept"}
             </Button>
             <Button
               variant="secondary"

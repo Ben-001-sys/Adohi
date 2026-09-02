@@ -51,9 +51,11 @@ Do not put Core, content, or identity secrets in `NEXT_PUBLIC_*`.
 2. Next.js `/auth/login` redirects to Core `GET /auth/keycloak?returnTo=…`.
 3. Keycloak authenticates.
 4. Core callback sets `adohi_core_session` on the Core host and issues a one-time handoff.
-5. Browser returns to Next.js `/auth/callback?handoff=&next=`.
-6. The BFF exchanges `POST /auth/session/handoff` and stores `adohi_session` (HttpOnly, SameSite=Lax) on the app host.
+5. Browser returns to Next.js `/auth/callback?handoff=`.
+6. The BFF exchanges `POST /auth/session/handoff` and stores `adohi_session` (HttpOnly, SameSite=Lax) on the app host. The JSON body includes `{ continue: { path, intent } }` from the handoff row. Query `next` is not trusted after Keycloak.
 7. Later API calls forward that value as Core’s session cookie. The browser never holds identity tokens.
+
+Guest conversion: see [`guest-account-conversion.md`](./guest-account-conversion.md). `/auth/login?next=` still carries a same-origin path into OIDC `returnTo`. Core copies that path onto the one-time handoff so destination and intent survive registration.
 
 Logout: Next.js clears `adohi_session` and redirects to Core `/auth/logout?returnTo=…`.
 

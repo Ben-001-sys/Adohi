@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, EntityManager, QueryFailedError, Repository } from "typeorm";
+import { DataSource, EntityManager, In, QueryFailedError, Repository } from "typeorm";
 import { AccountEntity } from "../accounts/persistence/account.entity";
 import { AuditService } from "../audit/audit.service";
 import { BrandEntity } from "../brands/persistence/brand.entity";
@@ -25,8 +25,9 @@ import { IDENTITY_PROVIDER } from "../common/tokens";
 import { MembershipEntity } from "../memberships/persistence/membership.entity";
 import { RoleBindingEntity } from "../memberships/persistence/role-binding.entity";
 import { SpaceEntity } from "../spaces/persistence/space.entity";
+import { principalPublicLabel, type PrincipalPublicLabel } from "../common/principal-label";
 import type { Principal } from "./domain/principal";
-import type { IdentityProvider } from "./identity-provider";
+import type { ExternalIdentity, IdentityProvider } from "./identity-provider";
 import { IdentityReferenceEntity } from "./persistence/identity-reference.entity";
 import { PrincipalEntity } from "./persistence/principal.entity";
 
@@ -61,6 +62,38 @@ export class IdentityService {
       throw notFound("Principal");
     }
     return this.toPrincipal(row);
+  }
+
+  async findByIds(ids: string[]): Promise<Principal[]> {
+    const unique = [...new Set(ids.filter(Boolean))];
+    if (!unique.length) {
+      return [];
+    }
+    const rows = await this.principals.find({ where: { id: In(unique) } });
+    return rows.map((row) => this.toPrincipal(row));
+  }
+
+  async publicPeople(principalIds: string[]): Promise<Map<string, PrincipalPublicLabel>> {
+    const unique = [...new Set(principalIds.filter(Boolean))];
+    const labels = new Map<string, PrincipalPublicLabel>();
+    if (!unique.length) {
+      return labels;
+    }
+    const [principals, refs] = await Promise.all([
+      this.principals.find({ where: { id: In(unique) } }),
+      this.identityRefs.find({
+        where: { principalId: In(unique), status: IdentityReferenceStatus.ACTIVE },
+      }),
+    ]);
+    const subjectByPrincipal = new Map(refs.map((row) => [row.principalId, row.subject]));
+    for (const id of unique) {
+      const principal = principals.find((row) => row.id === id);
+      const subject = subjectByPrincipal.get(id);
+      const fallback =
+        subject && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/i.test(subject) ? subject : id.slice(0, 8);
+      labels.set(id, principalPublicLabel(principal?.metadata, fallback));
+    }
+    return labels;
   }
 
   async findByEmail(email: string): Promise<Principal | null> {
@@ -107,7 +140,7 @@ export class IdentityService {
   }
 
   async resolveFromExternalIdentity(
-    identity: { provider: string; subject: string; existingPrincipalId?: string; email?: string; name?: string },
+    identity: ExternalIdentity,
     correlationId: string,
     metadata?: Record<string, unknown>,
   ): Promise<Principal> {
@@ -176,7 +209,8 @@ export class IdentityService {
   ): Promise<void> {
     const email = typeof source.email === "string" ? source.email : undefined;
     const name = typeof source.name === "string" ? source.name : undefined;
-    if (!email && !name) {
+    const username = typeof source.username === "string" ? source.username : undefined;
+    if (!email && !name && !username) {
       return;
     }
     const patch: Record<string, unknown> = {};
@@ -185,6 +219,9 @@ export class IdentityService {
     }
     if (name) {
       patch.name = name;
+    }
+    if (username) {
+      patch.username = username;
     }
     await this.updateMetadata(principalId, patch);
   }
@@ -201,6 +238,27 @@ export class IdentityService {
     return this.toPrincipal(await this.principals.save(row));
   }
 
+  isFirstRun(principal: Principal): boolean {
+    const completed = principal.metadata?.onboardingCompletedAt;
+    return typeof completed !== "string" || completed.length === 0;
+  }
+
+  async completeOnboarding(principalId: string): Promise<Principal> {
+    const row = await this.principals.findOne({ where: { id: principalId } });
+    if (!row) {
+      throw notFound("Principal");
+    }
+    const completed = row.metadata?.onboardingCompletedAt;
+    if (typeof completed === "string" && completed.length > 0) {
+      return this.toPrincipal(row);
+    }
+    row.metadata = {
+      ...row.metadata,
+      onboardingCompletedAt: new Date().toISOString(),
+    };
+    return this.toPrincipal(await this.principals.save(row));
+  }
+
   private async provision(
     provider: string,
     subject: string,
@@ -214,6 +272,9 @@ export class IdentityService {
       }
       if (typeof display?.name === "string") {
         displayMeta.name = display.name;
+      }
+      if (typeof display?.username === "string") {
+        displayMeta.username = display.username;
       }
       const principal = manager.create(PrincipalEntity, {
         id: generateId(),

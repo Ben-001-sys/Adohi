@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Put, Req } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, Put, Req } from "@nestjs/common";
 import { AccountsService } from "../accounts/accounts.service";
 import { mapAuthorizationContext, mapPrincipal, mapSpace } from "../common/dto/mappers";
 import { SwitchContextDto } from "../common/dto/request.dto";
@@ -7,6 +7,7 @@ import { EntitlementsService } from "../entitlements/entitlements.service";
 import { MembershipsService } from "../memberships/memberships.service";
 import { SpacesService } from "../spaces/spaces.service";
 import { ContextService } from "../spaces/context.service";
+import { IdentityService } from "./identity.service";
 
 @Controller()
 export class MeController {
@@ -16,6 +17,7 @@ export class MeController {
     private readonly context: ContextService,
     private readonly entitlements: EntitlementsService,
     private readonly memberships: MembershipsService,
+    private readonly identity: IdentityService,
   ) {}
 
   @Get("me")
@@ -60,6 +62,13 @@ export class MeController {
     const ctx = await this.context.switchSpace(req.principal!, body.spaceId);
     req.authz = ctx;
     return mapAuthorizationContext(ctx);
+  }
+
+  @Post("me/onboarding")
+  @HttpCode(200)
+  async completeOnboarding(@Req() req: AuthedRequest) {
+    const principal = await this.identity.completeOnboarding(req.principal!.id);
+    return mapPrincipal(principal);
   }
 
   @Get("me/following")

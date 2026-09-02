@@ -44,6 +44,7 @@ export const PRODUCTS: Product[] = [
     verified: true,
     kind: "Physical",
     stock: 6,
+    imageUrl: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "laptop-a",
@@ -56,6 +57,7 @@ export const PRODUCTS: Product[] = [
     verified: true,
     kind: "Physical",
     stock: 18,
+    imageUrl: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "headphones",
@@ -68,6 +70,7 @@ export const PRODUCTS: Product[] = [
     verified: true,
     kind: "Physical",
     stock: 4,
+    imageUrl: "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "guide",
@@ -80,6 +83,7 @@ export const PRODUCTS: Product[] = [
     verified: true,
     kind: "Digital",
     stock: null,
+    imageUrl: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80",
   },
 ];
 

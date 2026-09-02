@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { PolicyNote } from "@/components/patterns";
 import { Button, Select, TextArea } from "@/components/primitives";
 import { useApp } from "@/context/AppProvider";
-import { configurationRepository } from "@/repositories/tools";
+import { configurationRepository, spaceRepository } from "@/repositories/tools";
 
 export function SpaceVisibilitySettings({
   onPublished,
@@ -103,7 +103,7 @@ export function SpaceVisibilitySettings({
       <div className="setting-row">
         <div>
           <strong>Join policy</strong>
-          <p>Anyone can join creates membership. Invite only uses invitations.</p>
+          <p>Anyone can join creates membership immediately. Approval required creates a pending request. Invite only uses invitations.</p>
         </div>
         <Select
           value={joinPolicy}
@@ -116,6 +116,7 @@ export function SpaceVisibilitySettings({
         >
           <option value="invite_only">Invite only</option>
           <option value="anyone">Anyone can join</option>
+          <option value="approval_required">Approval required</option>
         </Select>
       </div>
       <label className="setting-row" htmlFor="space-description">
@@ -143,6 +144,22 @@ export function SpaceVisibilitySettings({
           <LinkToPublic slugOrId={spaceId} />
         </p>
       )}
+      {app.activeSpace.role === "Owner" ? (
+        <div className="card-actions">
+          <Button
+            variant="secondary"
+            disabled={saving}
+            onClick={() => {
+              void spaceRepository.update(spaceId, { status: "ARCHIVED" }, spaceId).then(() => {
+                app.toast("Space archived", "Only an owner can archive a Space.");
+                void app.refreshSpace();
+              }).catch((caught) => app.toast("Couldn't archive", caught instanceof Error ? caught.message : undefined));
+            }}
+          >
+            Archive this Space
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -58,6 +58,21 @@ test.describe("Personal edge states", () => {
     await captureViewport(page, "personal-saved-many", 1280, 800, "1280");
   });
 
+  test("saved item popover menu and thumbnails use product images", async ({ page }) => {
+    await seedAdohiState(page, { saved: ["backpack"] });
+    await disableMotion(page);
+    await page.goto("/saved");
+
+    const productImage = page.locator(".saved-product-card .object-thumb img").first();
+    await expect(productImage).toBeVisible();
+    await expect(productImage).toHaveAttribute("src", /unsplash|images/);
+
+    const moreButton = page.getByRole("button", { name: "More actions" });
+    await moreButton.click();
+    await expect(page.locator(".action-menu")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Share" })).toBeVisible();
+  });
+
   test("empty cart uses the human empty state", async ({ page }) => {
     await seedAdohiState(page, { cart: [] });
     await disableMotion(page);

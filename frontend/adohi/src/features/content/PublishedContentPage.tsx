@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ContentRenderer } from "@/components/content/BlockRenderer";
-import { PageHeader, PolicyNote } from "@/components/patterns";
+import { PageHeader } from "@/components/patterns";
 import { EmptyState } from "@/components/primitives";
 import { contentRepository } from "@/repositories/tools";
 import type { AdohiContent } from "@/services/api/types";
@@ -32,7 +32,7 @@ export function PublishedContentPage({ id }: { id: string }) {
           }))}
         />
       </article>
-      <PolicyNote>This is the published representation from the content service. Payload remains the document store.</PolicyNote>
+      {doc.publicUrl ? <p><a href={doc.publicUrl}>{doc.publicUrl}</a></p> : null}
     </div>
   );
 }

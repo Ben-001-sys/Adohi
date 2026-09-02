@@ -4,6 +4,7 @@ export type ExternalIdentity = {
   existingPrincipalId?: string;
   email?: string;
   name?: string;
+  username?: string;
 };
 
 export interface IdentityProvider {

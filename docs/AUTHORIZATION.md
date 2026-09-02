@@ -97,6 +97,8 @@ Allow when:
 - membership is `ACTIVE` (for Space-scoped actions)
 - `ctx.capabilities` contains the required capability
 
+Followers, subscribers, and object collaborators are independent relationships. They do not create Space context. See `docs/RELATIONSHIPS.md`.
+
 Cerbos can later implement the same interface.
 
 ## HTTP enforcement

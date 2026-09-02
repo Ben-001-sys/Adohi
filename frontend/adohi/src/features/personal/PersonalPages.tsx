@@ -495,6 +495,7 @@ export function SettingsPage() {
                     }}>
                       <option value="invite_only">Invite only</option>
                       <option value="anyone">Anyone can join</option>
+                      <option value="approval_required">Approval required</option>
                     </Select>
                   </div>
                   {visibility !== "private" ? (

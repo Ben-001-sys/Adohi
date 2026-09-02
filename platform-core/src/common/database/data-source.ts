@@ -30,6 +30,8 @@ import { CommerceFoundation1767044000000 } from "../../migrations/1767044000000-
 import { LibraryAndListMembers1767045000000 } from "../../migrations/1767045000000-LibraryAndListMembers";
 import { SpaceFollowsAndInvitationPending1767046000000 } from "../../migrations/1767046000000-SpaceFollowsAndInvitationPending";
 import { PublicSpacesSlugAndCollections1767047000000 } from "../../migrations/1767047000000-PublicSpacesSlugAndCollections";
+import { Relationships1767048000000 } from "../../migrations/1767048000000-Relationships";
+import { HandoffContinuation1767049000000 } from "../../migrations/1767049000000-HandoffContinuation";
 import { ENTITIES } from "./entities";
 
 export default new DataSource({
@@ -49,5 +51,7 @@ export default new DataSource({
     LibraryAndListMembers1767045000000,
     SpaceFollowsAndInvitationPending1767046000000,
     PublicSpacesSlugAndCollections1767047000000,
+    Relationships1767048000000,
+    HandoffContinuation1767049000000,
   ],
 });

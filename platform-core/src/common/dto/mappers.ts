@@ -6,9 +6,11 @@ import type { ConfigurationEntity } from "../../configuration/persistence/config
 import type { EntitlementEntity } from "../../entitlements/persistence/entitlement.entity";
 import type { Principal } from "../../identity/domain/principal";
 import { frontendPublicBaseUrl } from "../../identity/frontend-return";
+import { deriveAccessRelationship, orderedRoles, primaryRole } from "../../memberships/role.rules";
 import type { InvitationEntity } from "../../memberships/persistence/invitation.entity";
 import type { MembershipEntity } from "../../memberships/persistence/membership.entity";
 import type { RoleBindingEntity } from "../../memberships/persistence/role-binding.entity";
+import type { RelationshipFact } from "../../relationships/relationship.types";
 import type { SpaceEntity } from "../../spaces/persistence/space.entity";
 
 export function mapPrincipal(principal: Principal) {
@@ -152,7 +154,29 @@ export function mapAudit(row: AuditEventEntity) {
   };
 }
 
+export function mapRelationship(fact: RelationshipFact) {
+  return {
+    type: fact.type,
+    state: fact.state,
+    targetType: fact.targetType,
+    targetId: fact.targetId,
+    targetKind: fact.targetKind ?? null,
+    role: fact.role ?? null,
+    source: fact.source ?? null,
+  };
+}
+
+export function mapRelationshipCollection(
+  row: RelationshipFact & { collection: { id: string; name: string; spaceId: string; visibility: string } },
+) {
+  return {
+    ...mapRelationship(row),
+    collection: row.collection,
+  };
+}
+
 export function mapAuthorizationContext(ctx: AuthorizationContext) {
+  const roles = orderedRoles(ctx.roles);
   return {
     principal: mapPrincipal(ctx.principal),
     accounts: ctx.account ? [mapAccount(ctx.account)] : [],
@@ -165,7 +189,15 @@ export function mapAuthorizationContext(ctx: AuthorizationContext) {
           membership: ctx.membership ? mapMembership(ctx.membership) : null,
         }
       : null,
-    roles: ctx.roles,
+    relationship: deriveAccessRelationship({
+      authenticated: true,
+      roles: ctx.roles,
+      member: Boolean(ctx.membership),
+      following: Boolean(ctx.following),
+      invited: false,
+    }),
+    role: primaryRole(ctx.roles),
+    roles,
     capabilities: ctx.capabilities,
     entitlements: ctx.entitlements,
   };

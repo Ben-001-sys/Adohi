@@ -51,7 +51,7 @@ Links use `/invitations/:id` (UUID). A stored `token` exists for future delivery
 
 Already a member: create is rejected; accept returns the existing membership and opens the Space.
 
-Signup continuation: `/invitations/:id` → `signIn(next=/invitations/:id)` → Keycloak/dev auth → return → server-side accept → `PUT /me/context`.
+Signup continuation: `/invitations/:id` → `signIn(next=/invitations/:id, intent=accept_invitation)` → Keycloak/dev auth → handoff continue → return → server-side accept → `PUT /me/context`.
 
 ## Public Space
 
@@ -89,3 +89,13 @@ Public collections are Adohi collections (`collections.visibility=public`). Priv
 - No extra relationship types (customer, affiliate, advertiser, …).
 - Events and requests are still public-route stubs.
 - Personal Spaces cannot be made public.
+
+## Roles and removal
+
+`OWNER`, `ADMIN`, and `MEMBER` remain the only persisted roles. Visitor, follower, and invitee are derived.
+
+- ADMIN can manage MEMBER. ADMIN cannot grant ADMIN/OWNER, remove an owner or admin, transfer ownership, or archive a Space.
+- OWNER can invite ADMIN, transfer ownership (`POST /spaces/:id/ownership`), and archive.
+- Removal sets membership `REMOVED` and deletes that principal's role bindings in the Space. Follows and other Spaces are unchanged.
+- The next Core request with that Space id is denied. `GET /me/context` without a Space hint falls back to another active membership.
+

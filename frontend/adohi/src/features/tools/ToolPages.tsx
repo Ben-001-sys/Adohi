@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { safeNextPath } from "@/services/identity/continue";
+import { continueCopy, parseContinue, resumeCopy } from "@/services/identity/continue";
 import { ObjectRow, PageHeader, PolicyNote, SectionHead } from "@/components/patterns";
 import { Button, Chip, EmptyState, Field, TextArea, TextInput } from "@/components/primitives";
 import { ActionRow } from "@/components/objects/ActionRow";
 import { ObjectPicker } from "@/components/objects/ObjectPicker";
+import { AuthRequiredAction } from "@/components/auth/AuthRequiredAction";
 import { useApp } from "@/context/AppProvider";
 import { ContentRenderer } from "@/components/content/BlockRenderer";
-import { decisionRepository, libraryRepository, listRepository, noteRepository, ownedRepository, shareRepository, taskRepository } from "@/repositories/tools";
+import { captureRepository, decisionRepository, libraryRepository, listRepository, noteRepository, ownedRepository, shareRepository, taskRepository } from "@/repositories/tools";
 import type { PublicShareResponse } from "@/services/api/types";
+import { AdohiApiError } from "@/services/api/errors";
+import { useResumeIntent } from "@/services/identity/use-resume-intent";
 
 export function LoginPage() {
   const app = useApp();
@@ -19,9 +22,12 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [next, setNext] = useState("/");
   const [error, setError] = useState<string | null>(null);
+  const [copy, setCopy] = useState(continueCopy(null));
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setNext(safeNextPath(params.get("next")));
+    const parsed = parseContinue(params.get("next"));
+    setNext(parsed.path);
+    setCopy(continueCopy(parsed.intent));
     setError(params.get("error"));
   }, []);
 
@@ -43,13 +49,14 @@ export function LoginPage() {
 
   return (
     <div className="page">
-      <PageHeader kicker="Welcome" title="Sign in to Adohi" subtitle="Continue where you left off. Your Spaces and saved work stay with you." />
+      <PageHeader kicker="Welcome" title="Sign in to Adohi" subtitle={copy.body} />
       <section className="card" style={{ maxWidth: 520 }}>
-        {error ? <PolicyNote tone="warning">Your session has expired. Sign in again.</PolicyNote> : null}
-        <p>You&apos;ll return to Adohi after you sign in. If you were opening a shared link or invitation, that destination is kept.</p>
+        {error ? <PolicyNote tone="warning">Your session has expired. Sign in again — your original destination is still kept.</PolicyNote> : null}
+        <p><strong>{copy.title}</strong></p>
+        <p>You will return to the same object afterward, not a generic home screen.</p>
         <div className="card-actions">
           <Button onClick={() => app.signIn(next)}>Sign in</Button>
-          <Link href="/welcome" className="button secondary">Back</Link>
+          <Link href={parseContinue(next).pathname === "/" ? "/welcome" : parseContinue(next).pathname} className="button secondary">Back</Link>
         </div>
         {process.env.NEXT_PUBLIC_ADOHI_DEV_AUTH === "true" ? (
           <div style={{ marginTop: 22 }}>
@@ -419,11 +426,61 @@ export function SharedPage({ token }: { token: string }) {
   const app = useApp();
   const [share, setShare] = useState<PublicShareResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const [saveDetail, setSaveDetail] = useState<string | null>(null);
+
   useEffect(() => {
     void shareRepository.public(token).then(setShare).catch(() => setError("This item is no longer available."));
   }, [token]);
+
+  const saveCopy = useCallback(async () => {
+    const spaceId = app.personalSpaceId;
+    if (!spaceId) {
+      setSaveState("failed");
+      setSaveDetail("Your Personal Space isn't ready yet. Open Saved after a moment and try again.");
+      return;
+    }
+    setSaveState("saving");
+    try {
+      const latest = await shareRepository.public(token);
+      setShare(latest);
+      await captureRepository.create({
+        objectType: latest.targetType || "collection",
+        source: "share",
+        externalId: latest.token,
+        title: latest.title,
+      }, spaceId);
+      setSaveState("saved");
+      setSaveDetail("Saved to your Personal Space");
+      app.toast("Saved to your Personal Space");
+      void app.refreshSpace();
+    } catch (caught) {
+      const unavailable = caught instanceof AdohiApiError && (caught.status === 404 || caught.status === 403);
+      setSaveState("failed");
+      setSaveDetail(
+        unavailable
+          ? "We couldn't save this because the item is no longer available."
+          : caught instanceof Error
+            ? caught.message
+            : "We couldn't save this right now.",
+      );
+    }
+  }, [app, token]);
+
+  useResumeIntent(app.authenticated && Boolean(share) && saveState === "idle", ["save", "collaborate"], (intent) => {
+    if (intent === "save") {
+      void saveCopy();
+      return;
+    }
+    app.toast("Ask the owner to add you as a collaborator", "Signing in does not grant collaboration by itself.");
+  });
+
   if (error) {
-    return <EmptyState emoji="⌕" title={error} body="The link may have expired or been removed."><Link href="/" className="button">Go to Adohi</Link></EmptyState>;
+    return (
+      <EmptyState emoji="⌕" title={error} body="The link may have expired or been removed.">
+        <Link href="/" className="button">Go to Adohi</Link>
+      </EmptyState>
+    );
   }
   if (!share) {
     return <div className="page"><PageHeader kicker="Shared with you" title="Opening…" subtitle="Loading this unlisted link." /></div>;
@@ -467,11 +524,31 @@ export function SharedPage({ token }: { token: string }) {
           </div>
         ) : null}
         {share.href ? <div className="card-actions"><Link href={share.href} className="button">Open original</Link></div> : null}
-        <PolicyNote>This unlisted link does not grant membership. Sign in only if you want to save a copy of your own.</PolicyNote>
-        {!app.authenticated ? (
-          <div className="card-actions">
-            <Button variant="secondary" onClick={() => app.signIn(`/shared/${token}`)}>Sign in to save this</Button>
-          </div>
+        <PolicyNote>This unlisted link does not grant membership. Save makes a copy in your Personal Space after you sign in.</PolicyNote>
+        {saveState === "saving" ? <p>{resumeCopy("save")}</p> : null}
+        {saveState === "saved" ? (
+          <PolicyNote>
+            {saveDetail}. <Link href="/saved">View saved items</Link>
+          </PolicyNote>
+        ) : null}
+        {saveState === "failed" ? (
+          <PolicyNote tone="warning">
+            {saveDetail} Your account is still signed in.
+            <div className="card-actions">
+              <Link href="/" className="button secondary">Go to Adohi</Link>
+            </div>
+          </PolicyNote>
+        ) : null}
+        {saveState === "idle" || saveState === "failed" ? (
+          app.authenticated ? (
+            <div className="card-actions">
+              <Button variant="secondary" disabled={saveState === "failed" && saveDetail?.includes("no longer available")} onClick={() => void saveCopy()}>
+                Save to my Adohi
+              </Button>
+            </div>
+          ) : (
+            <AuthRequiredAction intent="save" next={`/shared/${token}`} objectTitle={share.title} actionLabel="Create an account to keep this saved" />
+          )
         ) : null}
       </article>
     </div>

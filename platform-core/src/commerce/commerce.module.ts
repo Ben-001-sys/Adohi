@@ -1,9 +1,10 @@
-import { Module } from "@nestjs/common";
+import { Module, forwardRef } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { AuditModule } from "../audit/audit.module";
 import { COMMERCE_PROVIDER } from "../common/tokens";
 import { ExternalReferencesModule } from "../external-references/external-references.module";
 import { ToolsModule } from "../tools/tools.module";
+import { RelationshipsModule } from "../relationships/relationships.module";
 import { COMMERCE_ENTITIES } from "./commerce.entities";
 import { CommerceController, OpenApiController } from "./commerce.controller";
 import { CommerceService } from "./commerce.service";
@@ -31,7 +32,7 @@ function createProvider(): CommerceProvider {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature(COMMERCE_ENTITIES), ExternalReferencesModule, AuditModule, ToolsModule],
+  imports: [TypeOrmModule.forFeature(COMMERCE_ENTITIES), ExternalReferencesModule, AuditModule, ToolsModule, forwardRef(() => RelationshipsModule)],
   controllers: [CommerceController, OpenApiController],
   providers: [
     { provide: COMMERCE_PROVIDER, useFactory: createProvider },

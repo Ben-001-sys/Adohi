@@ -29,6 +29,13 @@ describe("OIDC claim mapping", () => {
     expect(mapped.subject).not.toBe(valid.email);
     expect(mapped.email).toBe("same@example.com");
     expect(mapped.name).toBe("Example User");
+    expect(mapped.username).toBeUndefined();
+  });
+
+  it("maps preferred_username as username", () => {
+    const mapped = mapVerifiedOidcClaims({ ...valid, preferred_username: "ama" }, expected);
+    expect(mapped.username).toBe("ama");
+    expect(mapped.subject).toBe("kc-subject-1");
   });
 
   it("does not treat email as the identity key", () => {

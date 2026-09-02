@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable, forwardRef } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, In, Repository } from "typeorm";
 import { AccountsService } from "../accounts/accounts.service";
@@ -19,6 +19,8 @@ import { ToolsService } from "../tools/tools.service";
 import { capabilitiesForRoles } from "../authorization/capability-map";
 import { assertSpaceName, assertSpaceType } from "./space.rules";
 import { frontendPublicBaseUrl } from "../identity/frontend-return";
+import { deriveAccessRelationship, assertCanChangeSpaceStatus } from "../memberships/role.rules";
+import { RelationshipsService } from "../relationships/relationships.service";
 import { allocateUniqueSpaceSlug } from "./space-slug";
 import { SpaceEntity } from "./persistence/space.entity";
 
@@ -32,6 +34,7 @@ export class SpacesService {
     private readonly brands: BrandsService,
     private readonly configuration: ConfigurationService,
     private readonly membershipsService: MembershipsService,
+    @Inject(forwardRef(() => RelationshipsService)) private readonly relationships: RelationshipsService,
     private readonly content: ContentService,
     private readonly tools: ToolsService,
     private readonly dataSource: DataSource,
@@ -164,7 +167,7 @@ export class SpacesService {
     const visibility = await this.configuration.spaceVisibility(space.id);
     const joinPolicy = await this.configuration.spaceJoinPolicy(space.id);
     const description = await this.configuration.spaceDescription(space.id);
-    const [memberCount, followerCount, content, collections, following, membership, pendingInvitation] =
+    const [memberCount, followerCount, content, collections, following, membership, pendingInvitation, relationshipFacts] =
       await Promise.all([
         this.membershipsService.memberCount(space.id),
         this.membershipsService.followerCount(space.id),
@@ -173,11 +176,21 @@ export class SpacesService {
         actor ? this.membershipsService.isFollowing(actor.id, space.id) : Promise.resolve(false),
         actor ? this.membershipsService.findActive(actor.id, space.id) : Promise.resolve(null),
         actor ? this.membershipsService.findPendingInvitation(actor, space.id) : Promise.resolve(null),
+        actor ? this.relationships.resolveForSpace(actor.id, space.id) : Promise.resolve([]),
       ]);
     const roles = actor && membership ? await this.membershipsService.rolesFor(actor.id, space.id) : [];
     const capabilities = capabilitiesForRoles(roles, space.type);
     const frontend = frontendPublicBaseUrl();
     const member = Boolean(membership);
+    const pendingMember = relationshipFacts.some((fact) => fact.type === "MEMBERSHIP" && fact.state === "PENDING");
+    const relationship = deriveAccessRelationship({
+      authenticated: Boolean(actor),
+      roles,
+      member,
+      following,
+      invited: Boolean(pendingInvitation),
+      pendingMember,
+    });
     return {
       space: {
         id: space.id,
@@ -193,16 +206,32 @@ export class SpacesService {
       followerCount,
       following,
       member,
+      relationship,
+      relationships: relationshipFacts,
       canFollow: visibility !== "private" && space.type !== SpaceType.PERSONAL && space.status === SpaceStatus.ACTIVE,
-      canJoin: visibility !== "private" && joinPolicy === "anyone" && !member,
+      canJoin: visibility !== "private" && joinPolicy === "anyone" && !member && !pendingMember,
+      canRequestJoin: visibility !== "private" && joinPolicy === "approval_required" && !member && !pendingMember,
       canManage:
         capabilities.includes(CapabilityKey.SPACE_MANAGE) ||
         capabilities.includes(CapabilityKey.CONFIGURATION_MANAGE),
       pendingInvitationId: pendingInvitation?.id ?? null,
+      pendingMember,
       publicUrl: `${frontend}/space/${space.slug}`,
       content,
       collections,
     };
+  }
+
+  async listPublicFollowers(idOrSlug: string, actor?: Principal) {
+    const space = await this.getPublic(idOrSlug, actor);
+    if (space.type === SpaceType.PERSONAL) {
+      throw notFound("Space");
+    }
+    const visibility = await this.configuration.spaceVisibility(space.id);
+    if (visibility === "private") {
+      throw notFound("Space");
+    }
+    return { followers: await this.membershipsService.listFollowerPeople(space.id) };
   }
 
   async get(id: string): Promise<SpaceEntity> {
@@ -229,6 +258,7 @@ export class SpacesService {
       space.name = input.name.trim();
     }
     if (input.status) {
+      assertCanChangeSpaceStatus(ctx.roles);
       space.status = input.status;
     }
     return this.dataSource.transaction(async (manager) => {

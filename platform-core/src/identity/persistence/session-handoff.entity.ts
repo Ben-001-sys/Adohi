@@ -15,4 +15,10 @@ export class SessionHandoffEntity extends BaseEntity {
 
   @Column({ type: "timestamptz", name: "consumed_at", nullable: true })
   consumedAt!: Date | null;
+
+  @Column({ type: "varchar", length: 1024, name: "return_path", nullable: true })
+  returnPath!: string | null;
+
+  @Column({ type: "varchar", length: 32, nullable: true })
+  intent!: string | null;
 }

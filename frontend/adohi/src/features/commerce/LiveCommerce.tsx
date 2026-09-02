@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ObjectRow, PageHeader, PolicyNote } from "@/components/patterns";
 import { Button, Chip, EmptyState, Field, Select, Switch, TextArea, TextInput } from "@/components/primitives";
@@ -20,6 +20,8 @@ import {
 } from "@/repositories/commerce";
 import { decisionRepository, planRepository, taskRepository } from "@/repositories/tools";
 import { StripeCardForm } from "@/features/commerce/StripeCardForm";
+import { resumeCopy } from "@/services/identity/continue";
+import { useResumeIntent } from "@/services/identity/use-resume-intent";
 
 function money(value?: { amount: number; currency: string }) {
   if (!value) return formatCharge({ amount: 0, currency: "USD" });
@@ -49,11 +51,14 @@ export function LiveProductPage({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [variantId, setVariantId] = useState<string>("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const spaceForRead = app.authenticated && app.activeSpace.id !== "guest" ? app.activeSpace.id : null;
 
   useEffect(() => {
     let cancelled = false;
     void productRepository
-      .get(id, app.activeSpace.id)
+      .get(id, spaceForRead)
       .then((row) => {
         if (cancelled) return;
         setProduct(row);
@@ -65,7 +70,28 @@ export function LiveProductPage({ id }: { id: string }) {
     return () => {
       cancelled = true;
     };
-  }, [app.activeSpace.id, id]);
+  }, [id, spaceForRead]);
+
+  const saveProduct = useCallback(async () => {
+    const spaceId = app.personalSpaceId;
+    if (!spaceId) {
+      app.toast("Couldn't save", "Your Personal Space isn't ready yet.");
+      return;
+    }
+    setBusy("save");
+    try {
+      await productRepository.save(id, spaceId);
+      setSaved(true);
+      app.toast("Saved to your Personal Space");
+      void app.refreshSpace();
+    } catch (caught) {
+      app.toast(errorMessage(caught, "We couldn't save this because the item is no longer available."));
+    } finally {
+      setBusy(null);
+    }
+  }, [app, id]);
+
+  useResumeIntent(app.authenticated && Boolean(product) && !saved && busy !== "save", "save", () => saveProduct());
 
   if (error) {
     return (
@@ -161,32 +187,32 @@ export function LiveProductPage({ id }: { id: string }) {
             </Button>
             <Button
               variant="secondary"
-              disabled={!variant || !app.authenticated}
+              disabled={!variant}
               onClick={() => {
                 if (!variant) return;
+                if (!app.authenticated) {
+                  app.signIn(`/products/${id}`, "buy");
+                  return;
+                }
                 void cartRepository.add(variant.id, 1, app.activeSpace.id).then(() => router.push("/checkout"));
               }}
             >
               Buy
             </Button>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-              <Button
-                variant="ghost"
-                disabled={!app.authenticated}
-                onClick={() => {
-                  setBusy("save");
-                  void productRepository
-                    .save(product.id, app.activeSpace.id)
-                    .then(() => {
-                      app.toast("Saved");
-                      void app.refreshSpace();
-                    })
-                    .catch((caught) => app.toast(errorMessage(caught, "Save failed")))
-                    .finally(() => setBusy(null));
-                }}
-              >
-                Save
-              </Button>
+              {app.authenticated ? (
+                <Button
+                  variant="ghost"
+                  disabled={busy === "save"}
+                  onClick={() => void saveProduct()}
+                >
+                  {busy === "save" ? resumeCopy("save") : saved ? "Saved ✓" : "Save"}
+                </Button>
+              ) : (
+                <Button variant="ghost" onClick={() => app.signIn(`/products/${id}`, "save")}>
+                  Save
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 disabled={!app.authenticated}

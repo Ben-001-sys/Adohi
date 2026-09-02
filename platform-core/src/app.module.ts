@@ -21,6 +21,7 @@ import { AuthGuard } from "./identity/auth.guard";
 import { IdentityModule } from "./identity/identity.module";
 import { MeModule } from "./identity/me.module";
 import { MembershipsModule } from "./memberships/memberships.module";
+import { RelationshipsModule } from "./relationships/relationships.module";
 import { ContextGuard } from "./spaces/context.guard";
 import { SpacesModule } from "./spaces/spaces.module";
 import { ToolsModule } from "./tools/tools.module";
@@ -46,6 +47,7 @@ import { ToolsModule } from "./tools/tools.module";
     BrandsModule,
     EntitlementsModule,
     MembershipsModule,
+    RelationshipsModule,
     SpacesModule,
     ConfigurationModule,
     ContentModule,

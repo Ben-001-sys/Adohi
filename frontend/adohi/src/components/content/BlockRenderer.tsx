@@ -44,6 +44,45 @@ export function BlockRenderer({ block }: { block: ContentBlock }) {
       </article>
     );
   }
+  if (block.type === "gallery") {
+    const items = Array.isArray(data.items) ? data.items as Array<{ image?: unknown; caption?: unknown }> : [];
+    return (
+      <article className="content-block">
+        <Chip>Gallery</Chip>
+        {data.heading ? <h3>{String(data.heading)}</h3> : null}
+        <div className="media-picker-grid" style={{ marginTop: 10 }}>
+          {items.map((item, index) => {
+            const src = mediaFileUrl(item.image);
+            if (!src) return null;
+            return (
+              <figure key={`${block.id}-${index}`} className="media-thumb" style={{ aspectRatio: "1" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt={String(item.caption ?? "")} />
+              </figure>
+            );
+          })}
+        </div>
+      </article>
+    );
+  }
+  if (block.type === "event") {
+    return (
+      <article className="content-block">
+        <Chip>Event</Chip>
+        {data.title ? <h3>{String(data.title)}</h3> : null}
+        {data.href ? <p><a href={String(data.href)}>{String(data.href)}</a></p> : null}
+      </article>
+    );
+  }
+  if (block.type === "collection") {
+    return (
+      <article className="content-block">
+        <Chip>Collection</Chip>
+        {data.title ? <h3>{String(data.title)}</h3> : null}
+        {data.href ? <p><a href={String(data.href)}>{String(data.href)}</a></p> : null}
+      </article>
+    );
+  }
   if (block.type === "cta") {
     return (
       <article className="content-block">
@@ -63,7 +102,7 @@ export function BlockRenderer({ block }: { block: ContentBlock }) {
 
 export function ContentRenderer({ blocks }: { blocks: ContentBlock[] }) {
   if (!blocks.length) {
-    return <p>This draft is saved. Add blocks in the editor to compose the page.</p>;
+    return <p>No content yet. Add blocks in the editor to compose this page.</p>;
   }
   return (
     <div>
@@ -84,6 +123,8 @@ function labelFor(type: string): string {
   if (type === "video") return "Video";
   if (type === "quote") return "Quote";
   if (type === "embed") return "Embed";
+  if (type === "event") return "Event";
+  if (type === "collection") return "Collection";
   if (type === "banner") return "Banner";
   return type;
 }

@@ -86,7 +86,10 @@ export class SessionService {
     return row ?? null;
   }
 
-  async createHandoff(sessionId: string): Promise<string> {
+  async createHandoff(
+    sessionId: string,
+    continuation?: { path?: string | null; intent?: string | null },
+  ): Promise<string> {
     const token = randomBytes(32).toString("base64url");
     await this.handoffs.save(
       this.handoffs.create({
@@ -95,12 +98,14 @@ export class SessionService {
         sessionId,
         expiresAt: new Date(Date.now() + HANDOFF_TTL_MS),
         consumedAt: null,
+        returnPath: continuation?.path ?? null,
+        intent: continuation?.intent ?? null,
       }),
     );
     return token;
   }
 
-  async consumeHandoff(token: string): Promise<ApplicationSessionEntity | null> {
+  async consumeHandoff(token: string): Promise<ApplicationSessionEntity & { continuation: { path: string; intent: string | null } } | null> {
     const row = await this.handoffs.findOne({ where: { token, consumedAt: IsNull() } });
     if (!row) {
       return null;
@@ -110,7 +115,13 @@ export class SessionService {
     if (row.expiresAt.getTime() <= Date.now()) {
       return null;
     }
-    return this.getActiveSession(row.sessionId);
+    const session = await this.getActiveSession(row.sessionId);
+    if (!session) {
+      return null;
+    }
+    return Object.assign(session, {
+      continuation: { path: row.returnPath || "/", intent: row.intent },
+    });
   }
 
   async purgeExpired(): Promise<void> {

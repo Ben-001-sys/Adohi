@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { APP_SPACE_COOKIE } from "@/config/runtime";
 import type { Account, Collection, ContentItem, Space, SyncChange } from "@/domains/types";
-import { isUnauthorized } from "@/services/api/errors";
+import { isInvalidSpaceContext, isUnauthorized } from "@/services/api/errors";
 import type {
   AdohiContent,
   CollectionResponse,
@@ -19,7 +19,7 @@ import type {
   TaskResponse,
   TodayResponse,
 } from "@/services/api/types";
-import { displayNameFromPrincipal, guestSpace, intentToSpaceType, presentAccount, presentSpace, presentSpaces } from "@/services/context/space-presentation";
+import { displayNameFromPrincipal, guestSpace, intentToSpaceType, personalSpaceIdFromContext, presentAccount, presentSpace, presentSpaces } from "@/services/context/space-presentation";
 import { identityRepository } from "@/repositories/identity";
 import {
   captureRepository,
@@ -166,6 +166,7 @@ export function useLiveSession(enabled: boolean) {
       : guestSpace();
     const principalName = displayNameFromPrincipal(context?.principal.metadata ?? {});
     const account = presentAccount(context?.activeContext?.account ?? context?.accounts[0] ?? null, principalName, spaces.length);
+    const personalSpaceId = personalSpaceIdFromContext(context);
     return {
       status,
       error,
@@ -173,6 +174,7 @@ export function useLiveSession(enabled: boolean) {
       spaces,
       activeSpace,
       activeId,
+      personalSpaceId,
       capabilities,
       account,
       principalName,
@@ -183,7 +185,7 @@ export function useLiveSession(enabled: boolean) {
   }, [apply, context, error, refresh, status]);
 }
 
-export function useLiveWorkspace(enabled: boolean, spaceId: string | null, onAuthLost: () => void) {
+export function useLiveWorkspace(enabled: boolean, spaceId: string | null, onAuthLost: () => void, onSpaceLost?: () => void) {
   const [data, setData] = useState<LiveWorkspace>(EMPTY_WORKSPACE);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -214,6 +216,12 @@ export function useLiveWorkspace(enabled: boolean, spaceId: string | null, onAut
     const failed = results.find((result) => result.status === "rejected");
     if (failed && failed.status === "rejected" && isUnauthorized(failed.reason)) {
       onAuthLost();
+      setLoading(false);
+      return;
+    }
+    if (failed && failed.status === "rejected" && isInvalidSpaceContext(failed.reason)) {
+      onSpaceLost?.();
+      setData(EMPTY_WORKSPACE);
       setLoading(false);
       return;
     }
@@ -248,7 +256,7 @@ export function useLiveWorkspace(enabled: boolean, spaceId: string | null, onAut
     });
     setError(failed ? "Some of this Space could not be loaded." : null);
     setLoading(false);
-  }, [enabled, onAuthLost, spaceId]);
+  }, [enabled, onAuthLost, onSpaceLost, spaceId]);
 
   useEffect(() => {
     void load();

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { APP_SESSION_COOKIE } from "@/config/runtime";
-import { safeNextPath } from "@/services/identity/continue";
+import { sanitizeContinuePath } from "@/services/identity/continue";
 
 const PUBLIC_PREFIXES = [
   "/welcome",
@@ -36,7 +36,7 @@ export function middleware(request: NextRequest) {
   }
   const login = request.nextUrl.clone();
   login.pathname = "/login";
-  login.search = `?next=${encodeURIComponent(safeNextPath(`${pathname}${request.nextUrl.search}`))}`;
+  login.search = `?next=${encodeURIComponent(sanitizeContinuePath(`${pathname}${request.nextUrl.search}`))}`;
   return NextResponse.redirect(login);
 }
 

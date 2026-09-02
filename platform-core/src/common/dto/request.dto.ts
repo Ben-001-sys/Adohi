@@ -142,6 +142,16 @@ export class AssignRoleDto {
   scope?: string;
 }
 
+export class TransferOwnershipDto {
+  @IsUUID()
+  principalId!: string;
+}
+
+export class GrantCollaboratorDto {
+  @IsUUID()
+  principalId!: string;
+}
+
 export class SetConfigurationDto {
   @IsString()
   key!: string;

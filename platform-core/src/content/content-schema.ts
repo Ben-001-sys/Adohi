@@ -101,6 +101,24 @@ export const CONTENT_BLOCKS: Record<string, ContentBlockSchema> = {
       { name: "caption", label: "Caption", kind: "text" },
     ],
   },
+  event: {
+    slug: "event",
+    label: "Event",
+    description: "A reference to an Adohi Event. Does not copy event data.",
+    fields: [
+      { name: "title", label: "Title", kind: "text" },
+      { name: "href", label: "Event URL", kind: "url", required: true },
+    ],
+  },
+  collection: {
+    slug: "collection",
+    label: "Collection",
+    description: "A reference to an Adohi collection. Payload does not own collections.",
+    fields: [
+      { name: "title", label: "Title", kind: "text" },
+      { name: "href", label: "Collection URL", kind: "url", required: true },
+    ],
+  },
   productCollection: {
     slug: "productCollection",
     label: "Product Collection",
@@ -170,7 +188,7 @@ export const CONTENT_TYPES: ContentTypeSchema[] = [
     collection: "articles",
     workflow: ["draft", "review", "published"],
     fields: [...SHARED_FIELDS, { name: "hero", label: "Hero image", kind: "media" }],
-    blocks: ["content", "mediaBlock", "gallery", "video", "cta", "quote", "embed", "productCollection"],
+    blocks: ["content", "mediaBlock", "gallery", "video", "cta", "quote", "embed", "productCollection", "event", "collection"],
   },
   {
     slug: "page",
@@ -188,6 +206,8 @@ export const CONTENT_TYPES: ContentTypeSchema[] = [
       "quote",
       "embed",
       "productCollection",
+      "event",
+      "collection",
       "banner",
       "archive",
       "carousel",
@@ -197,9 +217,165 @@ export const CONTENT_TYPES: ContentTypeSchema[] = [
   },
 ];
 
+export type ContentTemplateSchema = {
+  slug: string;
+  type: string;
+  persistAs: "article" | "page";
+  label: string;
+  description: string;
+  layout: Array<{ blockType: string; data: Record<string, unknown> }>;
+};
+
+export type ContentTypePresentation = {
+  slug: string;
+  persistAs: "article" | "page";
+  label: string;
+  description: string;
+  templates: string[];
+};
+
+export const CONTENT_TYPE_PRESENTATION: ContentTypePresentation[] = [
+  {
+    slug: "article",
+    persistAs: "article",
+    label: "Article",
+    description: "A post, guide, or announcement.",
+    templates: ["article-blank", "article-standard", "article-announcement"],
+  },
+  {
+    slug: "page",
+    persistAs: "page",
+    label: "Page",
+    description: "A page in this Space.",
+    templates: ["page-blank", "page-about", "page-marketing"],
+  },
+  {
+    slug: "landing",
+    persistAs: "page",
+    label: "Landing Page",
+    description: "A focused page for a product, creator, or campaign.",
+    templates: ["landing-product", "landing-creator", "landing-campaign"],
+  },
+  {
+    slug: "collection-page",
+    persistAs: "page",
+    label: "Collection Page",
+    description: "A public page built around a collection.",
+    templates: ["collection-page"],
+  },
+];
+
+export const CONTENT_TEMPLATES: ContentTemplateSchema[] = [
+  {
+    slug: "article-blank",
+    type: "article",
+    persistAs: "article",
+    label: "Blank Article",
+    description: "Title and empty canvas.",
+    layout: [],
+  },
+  {
+    slug: "article-standard",
+    type: "article",
+    persistAs: "article",
+    label: "Standard Post",
+    description: "Opening with written body.",
+    layout: [
+      { blockType: "content", data: { text: "" } },
+    ],
+  },
+  {
+    slug: "article-announcement",
+    type: "article",
+    persistAs: "article",
+    label: "Announcement",
+    description: "Short notice with a call to action.",
+    layout: [
+      { blockType: "content", data: { text: "" } },
+      { blockType: "cta", data: {} },
+    ],
+  },
+  {
+    slug: "page-blank",
+    type: "page",
+    persistAs: "page",
+    label: "Blank Page",
+    description: "Start from an empty page.",
+    layout: [{ blockType: "content", data: { text: "" } }],
+  },
+  {
+    slug: "page-about",
+    type: "page",
+    persistAs: "page",
+    label: "About Page",
+    description: "Written intro.",
+    layout: [
+      { blockType: "content", data: { text: "" } },
+    ],
+  },
+  {
+    slug: "page-marketing",
+    type: "page",
+    persistAs: "page",
+    label: "Marketing Page",
+    description: "Message and a call to action.",
+    layout: [
+      { blockType: "content", data: { text: "" } },
+      { blockType: "cta", data: {} },
+    ],
+  },
+  {
+    slug: "landing-product",
+    type: "landing",
+    persistAs: "page",
+    label: "Product Landing",
+    description: "Introduce a product and link to it.",
+    layout: [
+      { blockType: "content", data: { text: "" } },
+      { blockType: "productCollection", data: { heading: "Featured", products: [] } },
+      { blockType: "cta", data: {} },
+    ],
+  },
+  {
+    slug: "landing-creator",
+    type: "landing",
+    persistAs: "page",
+    label: "Creator Landing",
+    description: "A public intro for a creator Space.",
+    layout: [
+      { blockType: "content", data: { text: "" } },
+      { blockType: "cta", data: {} },
+    ],
+  },
+  {
+    slug: "landing-campaign",
+    type: "landing",
+    persistAs: "page",
+    label: "Campaign Landing",
+    description: "A focused campaign page.",
+    layout: [
+      { blockType: "banner", data: { style: "info", text: "" } },
+      { blockType: "content", data: { text: "" } },
+      { blockType: "cta", data: {} },
+    ],
+  },
+  {
+    slug: "collection-page",
+    type: "collection-page",
+    persistAs: "page",
+    label: "Collection Page",
+    description: "Present an Adohi collection on a public page.",
+    layout: [
+      { blockType: "content", data: { text: "" } },
+    ],
+  },
+];
+
 export function contentSchema() {
   return {
     types: CONTENT_TYPES,
+    presentation: CONTENT_TYPE_PRESENTATION,
+    templates: CONTENT_TEMPLATES,
     blocks: CONTENT_TYPES.reduce<ContentBlockSchema[]>((list, type) => {
       for (const slug of type.blocks) {
         const block = CONTENT_BLOCKS[slug];

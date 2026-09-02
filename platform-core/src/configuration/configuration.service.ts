@@ -125,9 +125,11 @@ export class ConfigurationService {
     return "private";
   }
 
-  async spaceJoinPolicy(spaceId: string): Promise<"invite_only" | "anyone"> {
+  async spaceJoinPolicy(spaceId: string): Promise<"invite_only" | "anyone" | "approval_required"> {
     const value = await this.valueFor("space.join_policy", ConfigurationScopeType.SPACE, spaceId, "invite_only");
-    return configValueEquals(value, "anyone") ? "anyone" : "invite_only";
+    if (configValueEquals(value, "anyone")) return "anyone";
+    if (configValueEquals(value, "approval_required")) return "approval_required";
+    return "invite_only";
   }
 
   async spaceDescription(spaceId: string): Promise<string> {
